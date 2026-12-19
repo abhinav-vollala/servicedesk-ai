@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     secret_key: str = "CHANGE_ME_IN_DOT_ENV"
     access_token_minutes: int = 60
 
+    # Password given to the demo users created by `python -m app.seed` (development only).
+    seed_password: str = ""
+
     # --- AI mode: "local" (no IBM needed) or "ibm" ---
     ai_mode: str = "local"
 

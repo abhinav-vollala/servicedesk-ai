@@ -1,0 +1,214 @@
+﻿import logging
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session, joinedload
+
+from app.database import get_db
+from app.deps import get_current_user, require_roles
+from app.enums import PRIORITY_ORDER, Category, Priority, Role, Status
+from app.models import Ticket, TicketComment, User
+from app.schemas import (
+    CommentCreate,
+    CommentOut,
+    EscalateRequest,
+    TicketCreate,
+    TicketDetail,
+    TicketList,
+    TicketOut,
+    TicketUpdate,
+)
+from app.services.events import log_event
+
+logger = logging.getLogger("servicedesk.tickets")
+router = APIRouter(prefix="/api/tickets", tags=["tickets"])
+
+staff_only = require_roles(Role.agent, Role.admin)
+
+
+def _visibility(user: User):
+    """The RBAC rule for reading tickets, expressed as an SQL condition (or None = no limit)."""
+    if user.role == Role.employee:
+        return Ticket.requester_id == user.id
+    if user.role == Role.agent:
+        return or_(Ticket.assignee_id == user.id, Ticket.assignee_id.is_(None))
+    return None  # admin sees everything
+
+
+def _get_visible_ticket(db: Session, user: User, ticket_id: int) -> Ticket:
+    stmt = (
+        select(Ticket)
+        .options(joinedload(Ticket.requester), joinedload(Ticket.assignee))
+        .where(Ticket.id == ticket_id)
+    )
+    condition = _visibility(user)
+    if condition is not None:
+        stmt = stmt.where(condition)
+    ticket = db.scalars(stmt).first()
+    if not ticket:
+        # 404 (not 403) so users cannot discover which ticket ids exist.
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Ticket not found")
+    return ticket
+
+
+def _detail(ticket: Ticket, user: User) -> TicketDetail:
+    detail = TicketDetail.model_validate(ticket)
+    if user.role == Role.employee:  # internal agent notes are hidden from employees
+        detail.comments = [c for c in detail.comments if not c.is_internal]
+    return detail
+
+
+@router.post("", response_model=TicketOut, status_code=status.HTTP_201_CREATED)
+def create_ticket(
+    payload: TicketCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+):
+    ticket = Ticket(
+        requester_id=user.id,
+        title=payload.title.strip(),
+        description=payload.description.strip(),
+        category=payload.category.value,
+    )
+    db.add(ticket)
+    db.flush()  # assigns ticket.id so we can build the human-friendly number
+    ticket.ticket_number = f"TKT-{ticket.id:04d}"
+    log_event(db, ticket.id, "ticket_created", detail=f"Created by user {user.id}", outcome="Ticket opened")
+    db.commit()
+    db.refresh(ticket)
+    logger.info("Ticket %s created by user id=%s", ticket.ticket_number, user.id)
+    return ticket
+
+
+@router.get("", response_model=TicketList)
+def list_tickets(
+    status_: Status | None = Query(default=None, alias="status"),
+    priority: Priority | None = None,
+    category: Category | None = None,
+    assignee_id: int | None = None,
+    q: str | None = Query(default=None, max_length=100, description="Search title and description"),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    conditions = []
+    visibility = _visibility(user)
+    if visibility is not None:
+        conditions.append(visibility)
+    if status_:
+        conditions.append(Ticket.status == status_.value)
+    if priority:
+        conditions.append(Ticket.priority == priority.value)
+    if category:
+        conditions.append(Ticket.category == category.value)
+    if assignee_id is not None:
+        conditions.append(Ticket.assignee_id == assignee_id)
+    if q:
+        needle = q.lower()
+        conditions.append(
+            or_(
+                func.lower(Ticket.title).contains(needle, autoescape=True),
+                func.lower(Ticket.description).contains(needle, autoescape=True),
+                func.lower(Ticket.ticket_number).contains(needle, autoescape=True),
+            )
+        )
+
+    total = db.scalar(select(func.count()).select_from(Ticket).where(*conditions)) or 0
+    stmt = (
+        select(Ticket)
+        .options(joinedload(Ticket.requester), joinedload(Ticket.assignee))
+        .where(*conditions)
+        .order_by(Ticket.created_at.desc(), Ticket.id.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    items = db.scalars(stmt).all()
+    return TicketList(items=items, total=total, limit=limit, offset=offset)
+
+
+@router.get("/{ticket_id}", response_model=TicketDetail)
+def get_ticket(ticket_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    return _detail(_get_visible_ticket(db, user, ticket_id), user)
+
+
+@router.patch("/{ticket_id}", response_model=TicketOut)
+def update_ticket(
+    ticket_id: int, payload: TicketUpdate, db: Session = Depends(get_db), user: User = Depends(staff_only)
+):
+    ticket = _get_visible_ticket(db, user, ticket_id)
+    changes = payload.model_dump(exclude_unset=True)
+
+    if "assignee_id" in changes:
+        new_id = changes["assignee_id"]
+        if new_id is not None:
+            assignee = db.get(User, new_id)
+            if not assignee or not assignee.is_active or assignee.role != Role.agent:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, "Assignee must be an active agent")
+        if user.role == Role.agent and new_id not in (None, user.id):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Agents can only assign tickets to themselves")
+        if new_id != ticket.assignee_id:
+            log_event(
+                db, ticket.id, "assignment_changed",
+                detail=f"{ticket.assignee_id} -> {new_id} by user {user.id}",
+                outcome="Unassigned" if new_id is None else f"Assigned to user {new_id}",
+            )
+            ticket.assignee_id = new_id
+
+    # Non-nullable fields: an explicit null is simply ignored.
+    if changes.get("status") is not None and changes["status"] != ticket.status:
+        new_status = changes["status"]
+        log_event(
+            db, ticket.id, "status_changed",
+            detail=f"{ticket.status} -> {new_status} by user {user.id}", outcome=f"Status is now {new_status}",
+        )
+        ticket.status = new_status.value
+        if new_status in (Status.resolved, Status.closed):
+            ticket.resolved_at = ticket.resolved_at or datetime.now(timezone.utc)
+        else:
+            ticket.resolved_at = None  # reopened
+    if changes.get("priority") is not None and changes["priority"] != ticket.priority:
+        log_event(
+            db, ticket.id, "priority_changed",
+            detail=f"{ticket.priority} -> {changes['priority']} by user {user.id}",
+            outcome=f"Priority is now {changes['priority']}",
+        )
+        ticket.priority = changes["priority"].value
+    if changes.get("category") is not None and changes["category"] != ticket.category:
+        ticket.category = changes["category"].value
+
+    db.commit()
+    db.refresh(ticket)
+    return ticket
+
+
+@router.post("/{ticket_id}/escalate", response_model=TicketOut)
+def escalate_ticket(
+    ticket_id: int, payload: EscalateRequest, db: Session = Depends(get_db), user: User = Depends(staff_only)
+):
+    ticket = _get_visible_ticket(db, user, ticket_id)
+    if ticket.escalated:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ticket is already escalated")
+    # Bump priority one level (capped at Critical).
+    index = PRIORITY_ORDER.index(Priority(ticket.priority))
+    ticket.priority = PRIORITY_ORDER[min(index + 1, len(PRIORITY_ORDER) - 1)].value
+    ticket.escalated = True
+    db.add(TicketComment(ticket_id=ticket.id, author_id=user.id, body=f"Escalated: {payload.reason}", is_internal=True))
+    log_event(db, ticket.id, "escalated", detail=payload.reason, outcome=f"Escalated; priority now {ticket.priority}")
+    db.commit()
+    db.refresh(ticket)
+    logger.info("Ticket %s escalated by user id=%s", ticket.ticket_number, user.id)
+    return ticket
+
+
+@router.post("/{ticket_id}/comments", response_model=CommentOut, status_code=status.HTTP_201_CREATED)
+def add_comment(
+    ticket_id: int, payload: CommentCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+):
+    ticket = _get_visible_ticket(db, user, ticket_id)
+    # Employees can never write internal notes, whatever the request says.
+    is_internal = payload.is_internal and user.role != Role.employee
+    comment = TicketComment(ticket_id=ticket.id, author_id=user.id, body=payload.body.strip(), is_internal=is_internal)
+    db.add(comment)
+    db.commit()
+    db.refresh(comment)
+    return comment
