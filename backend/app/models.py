@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
@@ -97,6 +97,19 @@ class Ticket(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     resolved_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
+    # Phase 7: who set each field (see FieldSource). Rows that existed before Phase 7 migrate as "human",
+    # so automation never overrides them; new rows start as "default" until somebody or something chooses.
+    category_source: Mapped[str] = mapped_column(String(12), default="default", server_default="human")
+    priority_source: Mapped[str] = mapped_column(String(12), default="default", server_default="human")
+    assignee_source: Mapped[str] = mapped_column(String(12), default="default", server_default="human")
+    # Phase 7 SLA. NULL sla_due_at = not tracked (tickets from before Phase 7 stay untracked).
+    sla_started_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
+    sla_due_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True, index=True)
+    sla_paused_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)  # set while "waiting"
+    sla_paused_seconds: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    sla_warned_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
+    sla_breached_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
+    escalation_level: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     # Two foreign keys point at users, so each relationship must say which one it uses.
     requester: Mapped[User] = relationship(foreign_keys=[requester_id])
@@ -221,7 +234,7 @@ class WorkflowEvent(Base):
     ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id"), index=True)
     run_id: Mapped[Optional[str]] = mapped_column(String(40), index=True, nullable=True)
     step: Mapped[str] = mapped_column(String(60))
-    status: Mapped[str] = mapped_column(String(20), default="success")  # success / failed / skipped
+    status: Mapped[str] = mapped_column(String(20), default="success")  # success / failed / skipped / awaiting_approval
     outcome: Mapped[str] = mapped_column(Text, default="")
     detail: Mapped[str] = mapped_column(Text, default="")
     provider: Mapped[str] = mapped_column(String(40), default="local")  # local / watsonx_orchestrate
@@ -229,6 +242,101 @@ class WorkflowEvent(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     ticket: Mapped[Ticket] = relationship(back_populates="events")
+
+
+class WorkflowRun(Base):
+    """One execution of a workflow for one ticket. `idempotency_key` is UNIQUE: the database itself refuses a
+    second run for the same trigger, so double clicks, two scheduler ticks and restarts cannot duplicate work."""
+
+    __tablename__ = "workflow_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    workflow: Mapped[str] = mapped_column(String(40), index=True)  # intake / sla_warning / sla_breach / manual_escalation
+    ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="running", index=True)
+    trigger: Mapped[str] = mapped_column(String(20), default="manual")  # ticket_created / scheduler / manual / retry
+    idempotency_key: Mapped[str] = mapped_column(String(160), unique=True)
+    attempt: Mapped[int] = mapped_column(Integer, default=1)
+    max_attempts: Mapped[int] = mapped_column(Integer, default=3)
+    next_retry_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    heartbeat_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    outcome: Mapped[str] = mapped_column(Text, default="")
+    created_by: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+
+    ticket: Mapped[Ticket] = relationship()
+
+
+class AutomationRule(Base):
+    """An admin-editable rule. Conditions and action are validated JSON (see app/workflow/rules.py);
+    they are data, never code."""
+
+    __tablename__ = "automation_rules"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), index=True)  # routing / priority
+    name: Mapped[str] = mapped_column(String(120))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    position: Mapped[int] = mapped_column(Integer, default=100)  # lower runs first; ties broken by id
+    conditions_json: Mapped[str] = mapped_column(Text, default="{}")
+    action_json: Mapped[str] = mapped_column(Text, default="{}")
+    created_by: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
+class SlaPolicy(Base):
+    """Hours allowed to resolve a ticket, per priority. Built-in defaults apply until an admin saves a policy."""
+
+    __tablename__ = "sla_policies"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    priority: Mapped[str] = mapped_column(String(20), unique=True)
+    resolution_hours: Mapped[int] = mapped_column(Integer)
+
+
+class Approval(Base):
+    """A decision only an admin may make. The workflow run is paused until it is decided."""
+
+    __tablename__ = "approvals"
+    __table_args__ = (UniqueConstraint("run_id", "action", name="uq_approval_run_action"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(40), index=True)
+    ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id", ondelete="CASCADE"), index=True)
+    action: Mapped[str] = mapped_column(String(30))  # ApprovalAction
+    payload_json: Mapped[str] = mapped_column(Text, default="{}")
+    summary: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
+    requested_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
+    decided_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True)
+    decided_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
+    reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    result: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # what actually happened after approval
+
+    ticket: Mapped[Ticket] = relationship()
+    decider: Mapped[Optional[User]] = relationship(foreign_keys=[decided_by])
+
+
+class Notification(Base):
+    """In-app message for ONE user. `message` is built server-side from the ticket number and title only:
+    never descriptions, comments, internal notes, rule names or reasons."""
+
+    __tablename__ = "notifications"
+    __table_args__ = (UniqueConstraint("user_id", "dedupe_key", name="uq_notification_dedupe"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    ticket_id: Mapped[Optional[int]] = mapped_column(ForeignKey("tickets.id", ondelete="CASCADE"), nullable=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    message: Mapped[str] = mapped_column(String(300))
+    dedupe_key: Mapped[str] = mapped_column(String(160))
+    read_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
 
 
 class IntegrationSetting(Base):

@@ -185,7 +185,9 @@ def test_actions_write_workflow_events(client, people, db):
     tid = create(client, people["emp1"])["id"]
     client.patch(f"/api/tickets/{tid}", headers=people["agent1"], json={"status": "in_progress"})
     client.post(f"/api/tickets/{tid}/escalate", headers=people["agent1"], json={"reason": "Needs network team"})
-    steps = [e.step for e in db.query(WorkflowEvent).filter_by(ticket_id=tid).order_by(WorkflowEvent.id)]
+    # Phase 7: the automatic intake workflow adds its own step events (they carry a run_id); the audit
+    # trail of the human actions is the events WITHOUT a run id.
+    steps = [e.step for e in db.query(WorkflowEvent).filter_by(ticket_id=tid, run_id=None).order_by(WorkflowEvent.id)]
     assert steps == ["ticket_created", "status_changed", "escalated"]
 
 

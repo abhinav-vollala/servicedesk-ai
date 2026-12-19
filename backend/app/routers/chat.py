@@ -13,6 +13,7 @@ from app.deps import get_current_user, get_stack
 from app.enums import Category
 from app.models import Conversation, Message, Ticket, User
 from app.services.events import log_event
+from app.workflow import service as workflow
 from app.schemas import AiInfo, ChatMessageOut, ChatRequest, ChatResponse, CitationOut, ConversationOut, PointOut, TicketFromChatRequest, TicketOut
 
 logger = logging.getLogger("servicedesk.chat")
@@ -187,12 +188,15 @@ def create_ticket_from_conversation(
     ticket = Ticket(
         requester_id=user.id, title=title, description=description, category=Category(category).value,
         conversation_id=convo.id,
+        category_source="human" if payload.category else "default",  # the classifier's guess is not a human decision
     )
     db.add(ticket)
     db.flush()
     ticket.ticket_number = f"TKT-{ticket.id:04d}"
     log_event(db, ticket.id, "ticket_created", detail=f"From chat conversation {convo.id} by user {user.id}", outcome="Ticket opened from AI chat")
     db.commit()
+    db.refresh(ticket)
+    workflow.trigger_intake(db, ticket)  # never raises
     db.refresh(ticket)
     logger.info("Ticket %s created from conversation %s", ticket.ticket_number, convo.id)
     return ticket

@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     rag_min_score: float | None = None
     rag_min_term_coverage: float | None = None
 
+    # --- Workflow automation (Phase 7, local only) ---
+    automation_enabled: bool = True          # False = tickets are created exactly as before, no workflows run
+    scheduler_enabled: bool = True           # the in-process SLA/recovery loop
+    scheduler_interval_seconds: int = 60
+
     # --- IBM watsonx.ai (leave blank to stay in local mode) ---
     watsonx_ai_url: str = ""
     watsonx_ai_apikey: str = ""

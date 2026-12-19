@@ -23,6 +23,7 @@ from app.schemas import (
 )
 from app.ai.stack import AiStack
 from app.services.events import log_event
+from app.workflow import sla
 
 logger = logging.getLogger("servicedesk.assist")
 router = APIRouter(prefix="/api/tickets", tags=["agent-assist"])
@@ -218,9 +219,14 @@ def apply_triage(
     if payload.apply_category and ticket.category != triage.category.value:
         changes.append(f"category {ticket.category} -> {triage.category.value}")
         ticket.category = triage.category.value
+    if payload.apply_category:
+        ticket.category_source = "human"  # an agent clicked Apply (even if it matched): that is a human decision
     if payload.apply_priority and ticket.priority != triage.priority:
         changes.append(f"priority {ticket.priority} -> {triage.priority}")
         ticket.priority = triage.priority
+        sla.on_priority_change(db, ticket)
+    if payload.apply_priority:
+        ticket.priority_source = "human"
     log_event(
         db, ticket.id, "ai_triage_applied", detail=f"by user {user.id}: " + ("; ".join(changes) or "no change"),
         outcome="Applied suggested triage" if changes else "Suggestion matched the current values",

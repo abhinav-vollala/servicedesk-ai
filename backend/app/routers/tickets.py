@@ -7,13 +7,14 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.deps import get_current_user, require_roles
-from app.enums import PRIORITY_ORDER, Category, Priority, Role, Status
+from app.enums import PRIORITY_ORDER, Category, FieldSource, Priority, Role, Status
 from app.models import Ticket, TicketComment, User
 from app.schemas import (
     CommentCreate,
     CommentOut,
     EscalateRequest,
     TicketCreate,
+    SlaOut,
     TicketDetail,
     TicketList,
     TicketOut,
@@ -21,6 +22,8 @@ from app.schemas import (
     TicketUpdate,
 )
 from app.services.events import log_event
+from app.workflow import service as workflow
+from app.workflow import sla
 
 logger = logging.getLogger("servicedesk.tickets")
 router = APIRouter(prefix="/api/tickets", tags=["tickets"])
@@ -58,6 +61,8 @@ def _detail(ticket: Ticket, user: User) -> TicketDetail:
     if user.role == Role.employee:  # internal agent notes (and the staff resolution note) are hidden from employees
         detail.comments = [c for c in detail.comments if not c.is_internal]
         detail.resolution_note = None
+    else:
+        detail.sla = SlaOut(**sla.sla_state(ticket, datetime.now(timezone.utc)))
     return detail
 
 
@@ -70,12 +75,15 @@ def create_ticket(
         title=payload.title.strip(),
         description=payload.description.strip(),
         category=payload.category.value,
+        # An employee who picked a real category made a decision; "Other" means "not decided".
+        category_source=(FieldSource.human if payload.category != Category.other else FieldSource.default).value,
     )
     db.add(ticket)
     db.flush()  # assigns ticket.id so we can build the human-friendly number
     ticket.ticket_number = f"TKT-{ticket.id:04d}"
     log_event(db, ticket.id, "ticket_created", detail=f"Created by user {user.id}", outcome="Ticket opened")
     db.commit()
+    workflow.trigger_intake(db, ticket)  # never raises: a workflow failure cannot undo or block the ticket
     db.refresh(ticket)
     logger.info("Ticket %s created by user id=%s", ticket.ticket_number, user.id)
     return ticket
@@ -158,6 +166,12 @@ def ticket_stats(db: Session = Depends(get_db), user: User = Depends(get_current
             Ticket.status.not_in([Status.resolved.value, Status.closed.value]),
         )
     )
+    # SLA counters are an internal measure: staff see them, employees get zeros.
+    sla_breached = sla_at_risk = 0
+    if user.role != Role.employee:
+        live = [*where, Ticket.status.not_in([Status.resolved.value, Status.closed.value])]
+        sla_breached = db.scalar(select(func.count()).where(*live, Ticket.sla_breached_at.is_not(None))) or 0
+        sla_at_risk = db.scalar(select(func.count()).where(*live, Ticket.sla_warned_at.is_not(None), Ticket.sla_breached_at.is_(None))) or 0
     spans = db.execute(
         select(Ticket.created_at, Ticket.resolved_at).where(*where, Ticket.resolved_at.is_not(None))
     ).all()
@@ -169,7 +183,7 @@ def ticket_stats(db: Session = Depends(get_db), user: User = Depends(get_current
         total=total, open=total - resolved, resolved=resolved, escalated=escalated or 0,
         unassigned=unassigned or 0, critical_or_high_open=open_urgent or 0,
         avg_resolution_hours=avg_hours, by_status=by_status, by_priority=by_priority,
-        by_category=by_category,
+        by_category=by_category, sla_breached=sla_breached, sla_at_risk=sla_at_risk,
     )
 
 
@@ -200,6 +214,7 @@ def update_ticket(
                 outcome="Unassigned" if new_id is None else f"Assigned to user {new_id}",
             )
             ticket.assignee_id = new_id
+        ticket.assignee_source = FieldSource.human.value  # a person decided (even to unassign): automation keeps out
 
     # Non-nullable fields: an explicit null is simply ignored.
     if changes.get("status") is not None and changes["status"] != ticket.status:
@@ -208,7 +223,9 @@ def update_ticket(
             db, ticket.id, "status_changed",
             detail=f"{ticket.status} -> {new_status} by user {user.id}", outcome=f"Status is now {new_status}",
         )
+        old_status = ticket.status
         ticket.status = new_status.value
+        sla.on_status_change(db, ticket, old_status, new_status.value, datetime.now(timezone.utc))  # pause/resume the clock
         if new_status in (Status.resolved, Status.closed):
             ticket.resolved_at = ticket.resolved_at or datetime.now(timezone.utc)
         else:
@@ -220,8 +237,13 @@ def update_ticket(
             outcome=f"Priority is now {changes['priority']}",
         )
         ticket.priority = changes["priority"].value
+        sla.on_priority_change(db, ticket)
+    if changes.get("priority") is not None:
+        ticket.priority_source = FieldSource.human.value
     if changes.get("category") is not None and changes["category"] != ticket.category:
         ticket.category = changes["category"].value
+    if changes.get("category") is not None:
+        ticket.category_source = FieldSource.human.value
     if "resolution_note" in changes:
         note = (changes["resolution_note"] or "").strip() or None
         if note and ticket.status not in (Status.resolved.value, Status.closed.value):
@@ -247,8 +269,12 @@ def escalate_ticket(
     index = PRIORITY_ORDER.index(Priority(ticket.priority))
     ticket.priority = PRIORITY_ORDER[min(index + 1, len(PRIORITY_ORDER) - 1)].value
     ticket.escalated = True
+    ticket.priority_source = FieldSource.human.value
+    ticket.escalation_level = max(ticket.escalation_level or 0, 1)
+    sla.on_priority_change(db, ticket)
     db.add(TicketComment(ticket_id=ticket.id, author_id=user.id, body=f"Escalated: {payload.reason}", is_internal=True))
     log_event(db, ticket.id, "escalated", detail=payload.reason, outcome=f"Escalated; priority now {ticket.priority}")
+    workflow.record_manual_escalation(db, ticket, user, payload.reason)  # appears in the workflow history, same transaction
     db.commit()
     db.refresh(ticket)
     logger.info("Ticket %s escalated by user id=%s", ticket.ticket_number, user.id)

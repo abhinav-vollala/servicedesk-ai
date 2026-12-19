@@ -50,6 +50,8 @@ export default function DashboardPage() {
             <StatCard label="Critical / High (open)" value={s.critical_or_high_open} />
             <StatCard label="Unassigned" value={s.unassigned} hint="Waiting for an owner" />
             <StatCard label="Escalated" value={s.escalated} />
+            <StatCard label="SLA breached" value={s.sla_breached} hint="Open tickets past their SLA" />
+            <StatCard label="SLA at risk" value={s.sla_at_risk} hint="75% of the time used" />
           </>
         )}
         {user.role === 'admin' && (
@@ -60,6 +62,8 @@ export default function DashboardPage() {
             <StatCard label="Critical / High (open)" value={s.critical_or_high_open} />
             <StatCard label="Escalated" value={s.escalated} />
             <StatCard label="Unassigned" value={s.unassigned} />
+            <StatCard label="SLA breached" value={s.sla_breached} hint="Open tickets past their SLA" />
+            <StatCard label="SLA at risk" value={s.sla_at_risk} hint="75% of the time used" />
             <StatCard label="Avg. time to resolve" value={formatHours(s.avg_resolution_hours)} />
           </>
         )}

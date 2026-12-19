@@ -9,7 +9,8 @@ from app import models  # noqa: F401  (importing registers the tables on Base)
 from app.config import get_settings
 from app.database import Base, engine
 from app.migrations import add_missing_columns
-from app.routers import assist, auth, chat, kb, tickets, users
+from app.workflow.scheduler import make_scheduler
+from app.routers import assist, auth, automation, chat, kb, notifications, tickets, users, workflow
 
 logging.basicConfig(
     level=logging.INFO,
@@ -30,13 +31,20 @@ async def lifespan(_app: FastAPI):
     # Creates any missing tables. (A real deployment would use Alembic migrations.)
     Base.metadata.create_all(bind=engine)
     add_missing_columns(engine)
-    yield
+    scheduler = make_scheduler()  # None when automation or the scheduler is turned off
+    if scheduler:
+        scheduler.start()
+    try:
+        yield
+    finally:
+        if scheduler:
+            scheduler.stop()
 
 
 app = FastAPI(
     title=settings.app_name,
     description="AI-powered IT service desk automation (RAG, ticketing, agent assist).",
-    version="0.6.0",
+    version="0.7.0",
     lifespan=lifespan,
 )
 
@@ -55,6 +63,9 @@ app.include_router(tickets.router)
 app.include_router(kb.router)
 app.include_router(chat.router)
 app.include_router(assist.router)
+app.include_router(workflow.router)
+app.include_router(automation.router)
+app.include_router(notifications.router)
 
 
 @app.exception_handler(Exception)

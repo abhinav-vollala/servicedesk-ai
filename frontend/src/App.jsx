@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom'
 import { RequireAuth, RequireRole } from './auth/guards'
 import AppShell from './components/AppShell'
 import AssistantPage from './pages/AssistantPage'
+import AutomationPage from './pages/AutomationPage'
 import DashboardPage from './pages/DashboardPage'
 import KnowledgeBasePage from './pages/KnowledgeBasePage'
 import LoginPage from './pages/LoginPage'
@@ -10,6 +11,7 @@ import NotFoundPage from './pages/NotFoundPage'
 import TicketDetailPage from './pages/TicketDetailPage'
 import TicketsPage from './pages/TicketsPage'
 import UsersPage from './pages/UsersPage'
+import WorkflowPage from './pages/WorkflowPage'
 
 export default function App() {
   return (
@@ -24,6 +26,8 @@ export default function App() {
         <Route path="tickets/:id" element={<TicketDetailPage />} />
         <Route path="assistant" element={<AssistantPage />} />
         <Route path="knowledge-base" element={<RequireRole roles={['agent', 'admin']}><KnowledgeBasePage /></RequireRole>} />
+        <Route path="workflow" element={<RequireRole roles={['agent', 'admin']}><WorkflowPage /></RequireRole>} />
+        <Route path="automation" element={<RequireRole roles={['admin']}><AutomationPage /></RequireRole>} />
         <Route path="users" element={<RequireRole roles={['admin']}><UsersPage /></RequireRole>} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

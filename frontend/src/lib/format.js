@@ -24,6 +24,18 @@ export function timeAgo(iso) {
   return `${n} ${label}${n === 1 ? '' : 's'} ago`
 }
 
+// 3 h 20 min / 45 min / under a minute
+export function formatDuration(totalSeconds) {
+  const seconds = Math.abs(Math.round(totalSeconds))
+  if (seconds < 60) return 'under a minute'
+  const days = Math.floor(seconds / 86400)
+  const hours = Math.floor((seconds % 86400) / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  if (days) return `${days} d ${hours} h`
+  if (hours) return `${hours} h ${minutes} min`
+  return `${minutes} min`
+}
+
 export function formatHours(hours) {
   if (hours == null) return '—'
   return hours >= 48 ? `${(hours / 24).toFixed(1)} days` : `${hours} hrs`

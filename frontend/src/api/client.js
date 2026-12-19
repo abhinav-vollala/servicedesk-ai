@@ -107,6 +107,7 @@ export const api = {
   get: (path, params) => request(path, { params }),
   post: (path, json) => request(path, { method: 'POST', json }),
   patch: (path, json) => request(path, { method: 'PATCH', json }),
+  put: (path, json) => request(path, { method: 'PUT', json }),
   delete: (path) => request(path, { method: 'DELETE' }),
   upload,
   login: (email, password) =>

@@ -4,6 +4,8 @@ import { api } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import AgentAssist from '../components/AgentAssist'
 import { PriorityBadge, StatusBadge, Tag } from '../components/Badges'
+import SlaBadge from '../components/SlaBadge'
+import WorkflowPanel from '../components/WorkflowPanel'
 import { Alert, ErrorState, Loading, Spinner } from '../components/States'
 import { useFetch } from '../hooks/useFetch'
 import { CATEGORIES, PRIORITIES, STATUSES } from '../lib/constants'
@@ -280,6 +282,7 @@ export default function TicketDetailPage() {
 
           {staff && <StaffActions ticket={ticket} user={user} onChanged={changed} />}
           {staff && <AgentAssist ticket={ticket} onChanged={changed} />}
+          {staff && <WorkflowPanel ticket={ticket} onChanged={changed} />}
           <Comments ticket={ticket} user={user} onChanged={changed} />
         </div>
 
@@ -289,6 +292,7 @@ export default function TicketDetailPage() {
             <Meta label="Requester">{ticket.requester.full_name}</Meta>
             <Meta label="Assigned to">{ticket.assignee ? ticket.assignee.full_name : <span className="text-neutral-500">Not yet assigned</span>}</Meta>
             <Meta label="Category">{ticket.category}</Meta>
+            {staff && ticket.sla && <Meta label="SLA"><SlaBadge sla={ticket.sla} /></Meta>}
             <Meta label="Created">{formatDateTime(ticket.created_at)}</Meta>
             <Meta label="Last updated">{formatDateTime(ticket.updated_at)}</Meta>
             {ticket.resolved_at && <Meta label="Resolved">{formatDateTime(ticket.resolved_at)}</Meta>}

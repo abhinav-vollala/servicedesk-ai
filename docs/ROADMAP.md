@@ -41,7 +41,7 @@ implemented or tested against them. The earlier "local vs IBM comparison" is the
   suggestions with confidence and explanations, knowledge-base help with citations, suggested replies with human
   review/edit/regenerate/copy/approve/reject (never auto-sent), privacy-safe similar resolved tickets, multi-turn chat
   and conversation-to-ticket.
-- **Phase 7 - Cognitive Process Automation**: local workflow engine (definitions, executions, steps, statuses, retries,
+- **Phase 7 - Cognitive Process Automation** (implemented, awaiting review, see `docs/WORKFLOW_AUTOMATION.md`): local workflow engine (definitions, executions, steps, statuses, retries,
   errors, audit history), automatic classification/prioritisation/routing/notifications/SLA escalation with
   configurable rules, human approvals, restart-safe escalation and duplicate-execution protection, workflow history.
 - **Phase 8 - Quality, documentation and portfolio**: Vitest + React Testing Library, backend security/integration tests,
@@ -54,5 +54,5 @@ implemented or tested against them. The earlier "local vs IBM comparison" is the
 - [x] 4 Frontend (layout, dashboards, tickets)
 - [x] 5 AI and RAG (+ evaluation module, KB management UI, AI chat UI)
 - [x] 6 Agent Assist and intelligent support (local only) - implemented and tested, awaiting review
-- [ ] 7 Cognitive process automation (local workflow engine, routing, SLA escalation, workflow history)
+- [x] 7 Cognitive process automation (local workflow engine, routing, SLA escalation, workflow history) - implemented and tested, awaiting review
 - [ ] 8 Quality, documentation and portfolio

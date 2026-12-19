@@ -90,6 +90,7 @@ def seed_history(db: Session) -> int:
             priority=Priority.medium.value, status=Status.resolved.value, assignee_id=by_email[assignee].id,
             resolution_note=note, created_at=created, updated_at=created + timedelta(hours=4),
             resolved_at=created + timedelta(hours=4),
+            category_source="human", priority_source="human", assignee_source="human",  # demo data counts as deliberate
         )
         db.add(ticket)
         db.flush()
@@ -126,6 +127,7 @@ def seed(db: Session, password: str, demo_tickets: bool = False) -> dict:
                 category=cat.value, priority=prio.value, status=status.value,
                 assignee_id=by_email[assignee].id if assignee else None,
                 created_at=created, updated_at=resolved or created, resolved_at=resolved,
+                category_source="human", priority_source="human", assignee_source="human",  # demo data counts as deliberate
             )
             db.add(ticket)
             db.flush()

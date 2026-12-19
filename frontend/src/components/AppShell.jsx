@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { useFetch } from '../hooks/useFetch'
 import { NAV, ROLE_LABEL } from '../lib/constants'
+import NotificationBell from './NotificationBell'
 
 function isActive(item, pathname) {
   if (item.exact) return pathname === item.to
@@ -48,6 +49,7 @@ export default function AppShell() {
           ServiceDesk <span className="font-light">AI</span>
         </Link>
         <div className="ml-auto flex items-center gap-4 text-sm">
+          <NotificationBell />
           <span className="hidden sm:inline">
             {user.full_name} <span className="text-neutral-400">· {ROLE_LABEL[user.role]}</span>
           </span>
