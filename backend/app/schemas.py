@@ -114,6 +114,21 @@ class TicketDetail(TicketOut):
     comments: list[CommentOut]
 
 
+class TicketStats(BaseModel):
+    """Dashboard numbers, already limited to the tickets the caller is allowed to see."""
+
+    total: int
+    open: int  # anything not resolved/closed
+    resolved: int  # resolved + closed
+    escalated: int
+    unassigned: int
+    critical_or_high_open: int
+    avg_resolution_hours: float | None
+    by_status: dict[str, int]
+    by_priority: dict[str, int]
+    by_category: dict[str, int]
+
+
 class TicketList(BaseModel):
     items: list[TicketOut]
     total: int

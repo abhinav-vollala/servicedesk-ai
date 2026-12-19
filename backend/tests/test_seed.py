@@ -26,3 +26,9 @@ def test_seed_demo_tickets_only_once(db):
     assert seed(db, "Seed-Test-Pw1", demo_tickets=True)["tickets"] == 0
     numbers = db.scalars(select(Ticket.ticket_number)).all()
     assert len(set(numbers)) == 6 and all(n.startswith("TKT-") for n in numbers)
+
+
+def test_seeded_resolved_ticket_has_resolution_time(db):
+    seed(db, "Seed-Test-Pw1", demo_tickets=True)
+    resolved = db.scalars(select(Ticket).where(Ticket.status == "resolved")).all()
+    assert resolved and all(t.resolved_at and t.resolved_at > t.created_at for t in resolved)

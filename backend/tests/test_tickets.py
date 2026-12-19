@@ -187,3 +187,34 @@ def test_actions_write_workflow_events(client, people, db):
     client.post(f"/api/tickets/{tid}/escalate", headers=people["agent1"], json={"reason": "Needs network team"})
     steps = [e.step for e in db.query(WorkflowEvent).filter_by(ticket_id=tid).order_by(WorkflowEvent.id)]
     assert steps == ["ticket_created", "status_changed", "escalated"]
+
+
+# ---------- dashboard stats ----------
+def test_stats_are_scoped_and_zero_filled(client, people):
+    create(client, people["emp1"], category="Network")
+    t2 = create(client, people["emp1"], category="Email")["id"]
+    create(client, people["emp2"], category="Network")
+    client.patch(f"/api/tickets/{t2}", headers=people["agent1"], json={"status": "resolved", "priority": "High"})
+
+    admin = client.get("/api/tickets/stats", headers=people["admin"]).json()
+    assert admin["total"] == 3 and admin["open"] == 2 and admin["resolved"] == 1
+    assert admin["by_category"]["Network"] == 2 and admin["by_category"]["Hardware"] == 0
+    assert set(admin["by_status"]) == {"open", "in_progress", "waiting", "resolved", "closed"}
+    assert admin["avg_resolution_hours"] is not None and admin["avg_resolution_hours"] >= 0
+    assert admin["unassigned"] == 2  # the resolved one is not counted as needing work
+
+    emp = client.get("/api/tickets/stats", headers=people["emp1"]).json()
+    assert emp["total"] == 2  # employee1's own tickets only, never employee2's
+
+
+def test_stats_urgent_counts_only_open_high_or_critical(client, people):
+    a = create(client, people["emp1"])["id"]
+    b = create(client, people["emp1"])["id"]
+    client.patch(f"/api/tickets/{a}", headers=people["agent1"], json={"priority": "Critical"})
+    client.patch(f"/api/tickets/{b}", headers=people["agent1"], json={"priority": "High", "status": "closed"})
+    stats = client.get("/api/tickets/stats", headers=people["admin"]).json()
+    assert stats["critical_or_high_open"] == 1
+
+
+def test_stats_requires_login(client):
+    assert client.get("/api/tickets/stats").status_code == 401

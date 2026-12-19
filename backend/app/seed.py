@@ -8,6 +8,7 @@ Safe to run repeatedly: existing users are skipped. Refuses to run outside devel
 """
 import argparse
 import logging
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -58,11 +59,16 @@ def seed(db: Session, password: str, demo_tickets: bool = False) -> dict:
     created_tickets = 0
     if demo_tickets and not db.scalar(select(func.count()).select_from(Ticket)):
         by_email = {u.email: u for u in db.scalars(select(User)).all()}
-        for requester, title, desc, cat, prio, status, assignee in DEMO_TICKETS:
+        now = datetime.now(timezone.utc)
+        for index, (requester, title, desc, cat, prio, status, assignee) in enumerate(DEMO_TICKETS):
+            # Spread creation times over the last couple of days so dashboards look realistic.
+            created = now - timedelta(hours=(len(DEMO_TICKETS) - index) * 7)
+            resolved = created + timedelta(hours=5) if status in (Status.resolved, Status.closed) else None
             ticket = Ticket(
                 requester_id=by_email[requester].id, title=title, description=desc,
                 category=cat.value, priority=prio.value, status=status.value,
                 assignee_id=by_email[assignee].id if assignee else None,
+                created_at=created, updated_at=resolved or created, resolved_at=resolved,
             )
             db.add(ticket)
             db.flush()

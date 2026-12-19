@@ -17,6 +17,7 @@ from app.schemas import (
     TicketDetail,
     TicketList,
     TicketOut,
+    TicketStats,
     TicketUpdate,
 )
 from app.services.events import log_event
@@ -124,6 +125,51 @@ def list_tickets(
     )
     items = db.scalars(stmt).all()
     return TicketList(items=items, total=total, limit=limit, offset=offset)
+
+
+@router.get("/stats", response_model=TicketStats)
+def ticket_stats(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Counts for the dashboards. Declared before /{ticket_id} so "stats" is not read as an id."""
+    visibility = _visibility(user)
+    where = [] if visibility is None else [visibility]
+
+    def grouped(column, all_values) -> dict[str, int]:
+        rows = dict(db.execute(select(column, func.count()).where(*where).group_by(column)).all())
+        return {str(v): rows.get(str(v), 0) for v in all_values}  # zero-fill so the UI is stable
+
+    by_status = grouped(Ticket.status, Status)
+    by_priority = grouped(Ticket.priority, Priority)
+    by_category = grouped(Ticket.category, Category)
+    total = sum(by_status.values())
+    resolved = by_status[Status.resolved] + by_status[Status.closed]
+
+    open_urgent = db.scalar(
+        select(func.count()).where(
+            *where,
+            Ticket.status.not_in([Status.resolved.value, Status.closed.value]),
+            Ticket.priority.in_([Priority.critical.value, Priority.high.value]),
+        )
+    )
+    escalated = db.scalar(select(func.count()).where(*where, Ticket.escalated.is_(True)))
+    unassigned = db.scalar(
+        select(func.count()).where(
+            *where, Ticket.assignee_id.is_(None),
+            Ticket.status.not_in([Status.resolved.value, Status.closed.value]),
+        )
+    )
+    spans = db.execute(
+        select(Ticket.created_at, Ticket.resolved_at).where(*where, Ticket.resolved_at.is_not(None))
+    ).all()
+    avg_hours = (
+        round(sum((end - start).total_seconds() for start, end in spans) / len(spans) / 3600, 1)
+        if spans else None
+    )
+    return TicketStats(
+        total=total, open=total - resolved, resolved=resolved, escalated=escalated or 0,
+        unassigned=unassigned or 0, critical_or_high_open=open_urgent or 0,
+        avg_resolution_hours=avg_hours, by_status=by_status, by_priority=by_priority,
+        by_category=by_category,
+    )
 
 
 @router.get("/{ticket_id}", response_model=TicketDetail)

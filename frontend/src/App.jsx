@@ -1,44 +1,28 @@
-import { useEffect, useState } from 'react'
+import { Route, Routes } from 'react-router-dom'
+import { RequireAuth, RequireRole } from './auth/guards'
+import AppShell from './components/AppShell'
+import DashboardPage from './pages/DashboardPage'
+import LoginPage from './pages/LoginPage'
+import NewTicketPage from './pages/NewTicketPage'
+import NotFoundPage from './pages/NotFoundPage'
+import TicketDetailPage from './pages/TicketDetailPage'
+import TicketsPage from './pages/TicketsPage'
+import UsersPage from './pages/UsersPage'
 
-// Phase 2 placeholder: proves frontend -> Vite proxy -> FastAPI works.
 export default function App() {
-  const [health, setHealth] = useState(null)
-  const [error, setError] = useState(null)
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json()
-      })
-      .then(setHealth)
-      .catch((err) => setError(err.message))
-  }, [])
-
   return (
-    <div className="min-h-screen">
-      <header className="bg-carbon-gray-100 px-6 py-3 text-sm font-semibold text-white">
-        ServiceDesk AI
-      </header>
-      <main className="mx-auto max-w-xl p-6">
-        <h1 className="mb-4 text-2xl font-light">System status</h1>
-        {!health && !error && <p>Connecting to backend…</p>}
-        {error && (
-          <p role="alert" className="border-l-4 border-red-600 bg-white p-4">
-            Backend unreachable: {error}. Is uvicorn running on port 8000?
-          </p>
-        )}
-        {health && (
-          <dl className="space-y-2 border-l-4 border-carbon-blue bg-white p-4">
-            <div><dt className="text-xs text-gray-600">API</dt><dd>{health.status}</dd></div>
-            <div><dt className="text-xs text-gray-600">Environment</dt><dd>{health.environment}</dd></div>
-            <div>
-              <dt className="text-xs text-gray-600">AI mode</dt>
-              <dd>{health.ai_mode === 'ibm' ? 'IBM watsonx' : 'Local fallback (no IBM)'}</dd>
-            </div>
-          </dl>
-        )}
-      </main>
-    </div>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+
+      {/* Everything below needs a signed-in user and gets the sidebar layout. */}
+      <Route element={<RequireAuth><AppShell /></RequireAuth>}>
+        <Route index element={<DashboardPage />} />
+        <Route path="tickets" element={<TicketsPage />} />
+        <Route path="tickets/new" element={<RequireRole roles={['employee']}><NewTicketPage /></RequireRole>} />
+        <Route path="tickets/:id" element={<TicketDetailPage />} />
+        <Route path="users" element={<RequireRole roles={['admin']}><UsersPage /></RequireRole>} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   )
 }
