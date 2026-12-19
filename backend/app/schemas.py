@@ -1,5 +1,6 @@
 """Pydantic schemas: what the API accepts and returns. Validation happens here."""
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -134,3 +135,128 @@ class TicketList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+# ---------- Knowledge base ----------
+Audience = Literal["all", "staff"]
+
+
+class DocumentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    filename: str
+    file_type: str
+    size_bytes: int
+    page_count: int | None
+    chunk_count: int
+    audience: Audience
+    status: str
+    error: str | None
+    embedding_model: str | None
+    uploader: UserBrief
+    created_at: datetime
+    indexed_at: datetime | None
+    stale: bool = False  # indexed with a different embedder than the active one -> needs re-indexing
+
+
+class DocumentUpdate(BaseModel):
+    audience: Audience
+
+
+class ChunkOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    chunk_index: int
+    page_number: int | None
+    heading: str | None
+    text: str
+
+
+class SearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=500)
+    top_k: int = Field(default=5, ge=1, le=20)
+
+
+class SearchHit(BaseModel):
+    chunk_id: int
+    document_id: int
+    document_name: str
+    page_number: int | None
+    heading: str | None
+    score: float
+    above_threshold: bool
+    audience: Audience
+    text: str
+
+
+class ReindexSummary(BaseModel):
+    reindexed: int
+    failed: list[str]
+
+
+# ---------- Chat ----------
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=1000)
+    conversation_id: int | None = None
+
+    @field_validator("message")
+    @classmethod
+    def not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Message cannot be empty")
+        return value.strip()
+
+
+class CitationOut(BaseModel):
+    n: int
+    chunk_id: int
+    document_id: int
+    document_name: str
+    page_number: int | None
+    snippet: str
+    score: float
+
+
+class PointOut(BaseModel):
+    """One statement of an answer and the citation numbers that support it."""
+
+    text: str
+    citations: list[int]
+
+
+class AiInfo(BaseModel):
+    mode: str
+    mode_label: str
+    embedder: str
+    embedder_kind: str
+    generator: str
+    generator_kind: str
+
+
+class ChatResponse(BaseModel):
+    conversation_id: int
+    message_id: int
+    type: Literal["answer", "no_answer", "clarification"]
+    answer: str
+    points: list[PointOut]
+    citations: list[CitationOut]
+    category: Category
+    category_confidence: float
+    follow_up: str | None
+    ai: AiInfo
+
+
+class ChatMessageOut(BaseModel):
+    id: int
+    sender: Literal["user", "assistant"]
+    content: str
+    type: str | None = None
+    points: list[PointOut] = []
+    citations: list[CitationOut] = []
+    created_at: datetime
+
+
+class ConversationOut(BaseModel):
+    id: int
+    status: str
+    messages: list[ChatMessageOut]

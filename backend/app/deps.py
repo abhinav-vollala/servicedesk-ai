@@ -3,6 +3,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
+from app.ai.stack import AiStack, AiUnavailable, get_ai_stack
 from app.database import get_db
 from app.enums import Role
 from app.models import User
@@ -38,3 +39,11 @@ def require_roles(*roles: Role):
         return user
 
     return checker
+
+
+def get_stack() -> AiStack:
+    """The active AI providers. Tests replace this with `app.dependency_overrides`."""
+    try:
+        return get_ai_stack()
+    except AiUnavailable as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc

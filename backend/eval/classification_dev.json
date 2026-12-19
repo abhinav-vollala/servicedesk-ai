@@ -1,0 +1,125 @@
+{
+ "_comment": "Development set: used while writing and debugging the rules in app/ai/classifier.py.",
+ "items": [
+  {
+   "text": "VPN keeps disconnecting",
+   "category": "Network",
+   "priority": "Medium"
+  },
+  {
+   "text": "Wi-Fi is very slow in the office",
+   "category": "Network",
+   "priority": "Medium"
+  },
+  {
+   "text": "Cannot connect to the internet at home via VPN",
+   "category": "Network",
+   "priority": "Medium"
+  },
+  {
+   "text": "Printer is out of toner",
+   "category": "Hardware",
+   "priority": "Medium"
+  },
+  {
+   "text": "Laptop screen is cracked",
+   "category": "Hardware",
+   "priority": "Medium"
+  },
+  {
+   "text": "Mouse stopped working",
+   "category": "Hardware",
+   "priority": "Medium"
+  },
+  {
+   "text": "Please install Adobe Reader",
+   "category": "Software",
+   "priority": "Low"
+  },
+  {
+   "text": "Excel crashes when I open a large file",
+   "category": "Software",
+   "priority": "Medium"
+  },
+  {
+   "text": "Need a Zoom license",
+   "category": "Software",
+   "priority": "Medium"
+  },
+  {
+   "text": "I forgot my password",
+   "category": "Account and Access",
+   "priority": "Medium"
+  },
+  {
+   "text": "My account is locked after too many attempts",
+   "category": "Account and Access",
+   "priority": "Medium"
+  },
+  {
+   "text": "MFA code not working",
+   "category": "Account and Access",
+   "priority": "Medium"
+  },
+  {
+   "text": "Outlook is not syncing my inbox",
+   "category": "Email",
+   "priority": "Medium"
+  },
+  {
+   "text": "I am getting a lot of spam emails",
+   "category": "Email",
+   "priority": "Medium"
+  },
+  {
+   "text": "Everyone in the office has no internet",
+   "category": "Network",
+   "priority": "Critical"
+  },
+  {
+   "text": "Server down, production is affected",
+   "category": "Other",
+   "priority": "Critical"
+  },
+  {
+   "text": "I am locked out and have a deadline today",
+   "category": "Account and Access",
+   "priority": "High"
+  },
+  {
+   "text": "How do I change my email signature?",
+   "category": "Email",
+   "priority": "Low"
+  },
+  {
+   "text": "Urgent: Teams is crashing before my client meeting",
+   "category": "Software",
+   "priority": "High"
+  },
+  {
+   "text": "Question about getting a new keyboard when possible",
+   "category": "Hardware",
+   "priority": "Low"
+  },
+  {
+   "text": "Outage in the data center",
+   "category": "Other",
+   "priority": "Critical"
+  },
+  {
+   "text": "How do I reset my password?",
+   "category": "Account and Access",
+   "priority": "Low"
+  },
+  {
+   "text": "Something is wrong",
+   "category": "Other",
+   "priority": "Medium"
+  },
+  {
+   "text": "Phishing email received with a suspicious attachment",
+   "category": "Email",
+   "priority": "Medium"
+  }
+ ]
+}

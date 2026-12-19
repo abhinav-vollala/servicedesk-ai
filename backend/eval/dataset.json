@@ -1,0 +1,42 @@
+{
+  "_comment": "Hand-written. expected_page null means a TXT file (no pages). expected_facts is a list of groups: every group must be satisfied, and a group is satisfied when ANY of its strings appears (case-insensitive) in the answer. Questions are deliberately phrased differently from the source text.",
+  "answerable": [
+    {"id": "vpn-1", "question": "My VPN keeps disconnecting every few minutes. What can I try?", "expected_doc": "vpn_troubleshooting_guide.pdf", "expected_page": 2, "expected_facts": [["wired connection", "close globalconnect"]]},
+    {"id": "vpn-2", "question": "What does VPN error 800 mean?", "expected_doc": "vpn_troubleshooting_guide.pdf", "expected_page": 3, "expected_facts": [["gateway could not be reached"]]},
+    {"id": "vpn-3", "question": "Which operating systems does the VPN client support?", "expected_doc": "vpn_troubleshooting_guide.pdf", "expected_page": 1, "expected_facts": [["windows 10", "macos 13"]]},
+    {"id": "vpn-4", "question": "How do I reinstall the VPN client?", "expected_doc": "vpn_troubleshooting_guide.pdf", "expected_page": 3, "expected_facts": [["software portal", "uninstall globalconnect"]]},
+    {"id": "vpn-5", "question": "How long can a VPN session last before I have to log in again?", "expected_doc": "vpn_troubleshooting_guide.pdf", "expected_page": 2, "expected_facts": [["12 hours"]]},
+    {"id": "pwd-1", "question": "How long does my password need to be?", "expected_doc": "password_and_account_policy.txt", "expected_page": null, "expected_facts": [["14 characters"]]},
+    {"id": "pwd-2", "question": "My account got locked after I typed the wrong password. When will it unlock?", "expected_doc": "password_and_account_policy.txt", "expected_page": null, "expected_facts": [["30 minutes"]]},
+    {"id": "pwd-3", "question": "I bought a new phone. What should I do about my authenticator?", "expected_doc": "password_and_account_policy.txt", "expected_page": null, "expected_facts": [["reset your mfa registration"]]},
+    {"id": "pwd-4", "question": "How do I get access to a shared network folder?", "expected_doc": "password_and_account_policy.txt", "expected_page": null, "expected_facts": [["access portal"]]},
+    {"id": "pwd-5", "question": "How often do I have to change my password?", "expected_doc": "password_and_account_policy.txt", "expected_page": null, "expected_facts": [["180 days"]]},
+    {"id": "mail-1", "question": "How big is my mailbox?", "expected_doc": "outlook_and_email_guide.pdf", "expected_page": 1, "expected_facts": [["50 gb"]]},
+    {"id": "mail-2", "question": "Outlook keeps asking me to type my password again and again", "expected_doc": "outlook_and_email_guide.pdf", "expected_page": 2, "expected_facts": [["credential manager"]]},
+    {"id": "mail-3", "question": "I deleted an email by mistake. Can I get it back?", "expected_doc": "outlook_and_email_guide.pdf", "expected_page": 2, "expected_facts": [["deleted items", "14 days"]]},
+    {"id": "mail-4", "question": "How do I report a phishing email?", "expected_doc": "outlook_and_email_guide.pdf", "expected_page": 3, "expected_facts": [["report phishing"]]},
+    {"id": "mail-5", "question": "What is the biggest attachment I can send?", "expected_doc": "outlook_and_email_guide.pdf", "expected_page": 1, "expected_facts": [["25 mb"]]},
+    {"id": "hw-1", "question": "The printer on the third floor shows offline", "expected_doc": "hardware_troubleshooting.txt", "expected_page": null, "expected_facts": [["print spooler", "powered on"]]},
+    {"id": "hw-2", "question": "My laptop charger light is on but the battery is not charging", "expected_doc": "hardware_troubleshooting.txt", "expected_page": null, "expected_facts": [["30 seconds", "hardware ticket"]]},
+    {"id": "hw-3", "question": "My second monitor is blank when it is connected to the docking station", "expected_doc": "hardware_troubleshooting.txt", "expected_page": null, "expected_facts": [["usb-c", "extend"]]},
+    {"id": "sw-1", "question": "How can I install Zoom on my work laptop?", "expected_doc": "software_and_licensing_policy.pdf", "expected_page": 1, "expected_facts": [["software portal"]]},
+    {"id": "sw-2", "question": "Can I get administrator rights on my computer?", "expected_doc": "software_and_licensing_policy.pdf", "expected_page": 1, "expected_facts": [["not granted", "temporary admin", "8 hours"]]},
+    {"id": "sw-3", "question": "Word says Unlicensed Product", "expected_doc": "software_and_licensing_policy.pdf", "expected_page": 2, "expected_facts": [["sign out", "acme email"]]},
+    {"id": "net-1", "question": "Which Wi-Fi network should visitors use?", "expected_doc": "wifi_and_network_guide.txt", "expected_page": null, "expected_facts": [["acme-guest"]]},
+    {"id": "net-2", "question": "My Wi-Fi says connected but websites will not load", "expected_doc": "wifi_and_network_guide.txt", "expected_page": null, "expected_facts": [["ipconfig"]]},
+    {"id": "net-3", "question": "When does planned network maintenance happen?", "expected_doc": "wifi_and_network_guide.txt", "expected_page": null, "expected_facts": [["first sunday"]]}
+  ],
+  "unanswerable": [
+    {"id": "none-1", "question": "How do I book a meeting room?"},
+    {"id": "none-2", "question": "What is the company holiday schedule for next year?"},
+    {"id": "none-3", "question": "Who won the cricket world cup?"},
+    {"id": "none-4", "question": "How do I configure the VPN on my Linux server?", "note": "near-miss: the VPN guide says Linux is NOT supported but gives no setup steps"},
+    {"id": "none-5", "question": "How do I set up a printer on my Mac at home?", "note": "near-miss: printers are covered, but not Macs or home setups"},
+    {"id": "none-6", "question": "What is the reimbursement policy for travel expenses?"},
+    {"id": "none-7", "question": "How do I switch Outlook to dark mode?", "note": "near-miss: Outlook is covered, dark mode is not"}
+  ],
+  "access_control": [
+    {"id": "acl-1", "question": "What is the on-call pager number for the infrastructure team?", "staff_doc": "staff_escalation_runbook.txt", "expected_facts": [["555-0142"]]},
+    {"id": "acl-2", "question": "How quickly must a Critical ticket be acknowledged?", "staff_doc": "staff_escalation_runbook.txt", "expected_facts": [["15 minutes"]]}
+  ]
+}

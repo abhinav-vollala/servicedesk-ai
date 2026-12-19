@@ -1,7 +1,9 @@
 import { Route, Routes } from 'react-router-dom'
 import { RequireAuth, RequireRole } from './auth/guards'
 import AppShell from './components/AppShell'
+import AssistantPage from './pages/AssistantPage'
 import DashboardPage from './pages/DashboardPage'
+import KnowledgeBasePage from './pages/KnowledgeBasePage'
 import LoginPage from './pages/LoginPage'
 import NewTicketPage from './pages/NewTicketPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -20,6 +22,8 @@ export default function App() {
         <Route path="tickets" element={<TicketsPage />} />
         <Route path="tickets/new" element={<RequireRole roles={['employee']}><NewTicketPage /></RequireRole>} />
         <Route path="tickets/:id" element={<TicketDetailPage />} />
+        <Route path="assistant" element={<AssistantPage />} />
+        <Route path="knowledge-base" element={<RequireRole roles={['agent', 'admin']}><KnowledgeBasePage /></RequireRole>} />
         <Route path="users" element={<RequireRole roles={['admin']}><UsersPage /></RequireRole>} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

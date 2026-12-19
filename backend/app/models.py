@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
@@ -143,29 +143,47 @@ class AiSuggestion(Base):
 
 
 class KbDocument(Base):
+    """An uploaded knowledge-base file. The original file is kept on disk so it can be re-indexed."""
+
     __tablename__ = "kb_documents"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    filename: Mapped[str] = mapped_column(String(255))
-    file_type: Mapped[str] = mapped_column(String(20))
+    filename: Mapped[str] = mapped_column(String(255))  # display name only, never used as a path
+    file_type: Mapped[str] = mapped_column(String(20))  # pdf / txt
     uploaded_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
     chunk_count: Mapped[int] = mapped_column(Integer, default=0)
-    status: Mapped[str] = mapped_column(String(20), default="processing")
+    status: Mapped[str] = mapped_column(String(20), default="processing")  # processing / ready / failed
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    # --- added in Phase 5 ---
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    page_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    content_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
+    audience: Mapped[str] = mapped_column(String(10), default="all", server_default="all")  # all / staff
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    embedding_model: Mapped[Optional[str]] = mapped_column(String(160), nullable=True)
+    stored_name: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)  # random name on disk
+    indexed_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
 
     chunks: Mapped[list["KbChunk"]] = relationship(
-        back_populates="document", cascade="all, delete-orphan"
+        back_populates="document", cascade="all, delete-orphan", order_by="KbChunk.chunk_index"
     )
+    uploader: Mapped[User] = relationship(foreign_keys=[uploaded_by])
 
 
 class KbChunk(Base):
+    """A passage of a document plus its embedding (float32 bytes, L2-normalised)."""
+
     __tablename__ = "kb_chunks"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     document_id: Mapped[int] = mapped_column(ForeignKey("kb_documents.id"), index=True)
     chunk_index: Mapped[int] = mapped_column(Integer)
     text: Mapped[str] = mapped_column(Text)
-    vector_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    vector_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)  # unused; kept for compatibility
+    # --- added in Phase 5 ---
+    page_number: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # None for plain text files
+    heading: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    embedding: Mapped[Optional[bytes]] = mapped_column(LargeBinary, nullable=True)
 
     document: Mapped[KbDocument] = relationship(back_populates="chunks")
 

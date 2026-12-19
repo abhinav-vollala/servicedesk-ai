@@ -1,12 +1,18 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { Alert, PageHeader, Spinner } from '../components/States'
 import { CATEGORIES } from '../lib/constants'
 
 export default function NewTicketPage() {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ title: '', description: '', category: 'Other' })
+  // The AI assistant can send people here with their question already filled in.
+  const prefill = useLocation().state?.prefill
+  const [form, setForm] = useState({
+    title: prefill?.title ?? '',
+    description: prefill?.description ?? '',
+    category: CATEGORIES.includes(prefill?.category) ? prefill.category : 'Other',
+  })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))

@@ -20,14 +20,19 @@ export const NAV = {
     { to: '/', label: 'Dashboard', exact: true },
     { to: '/tickets', label: 'My tickets', excludes: '/tickets/new' },
     { to: '/tickets/new', label: 'Report an issue' },
+    { to: '/assistant', label: 'AI assistant' },
   ],
   agent: [
     { to: '/', label: 'Dashboard', exact: true },
     { to: '/tickets', label: 'Ticket queue' },
+    { to: '/assistant', label: 'AI assistant' },
+    { to: '/knowledge-base', label: 'Knowledge base' },
   ],
   admin: [
     { to: '/', label: 'Dashboard', exact: true },
     { to: '/tickets', label: 'All tickets' },
+    { to: '/assistant', label: 'AI assistant' },
+    { to: '/knowledge-base', label: 'Knowledge base' },
     { to: '/users', label: 'Users' },
   ],
 }

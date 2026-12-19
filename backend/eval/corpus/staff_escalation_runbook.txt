@@ -1,0 +1,8 @@
+# Escalation levels
+Level 1 is the service desk. Level 2 is the infrastructure team, reachable on the on-call pager number 555-0142. Level 3 is the vendor support team.
+
+# Critical incidents
+A Critical ticket must be acknowledged within 15 minutes and escalated to Level 2 if it is not resolved within 1 hour. Notify the incident manager for any outage affecting more than 50 users.
+
+# Privileged password resets
+Privileged account resets require two-person approval and verification by video call. Never reset a privileged account password over email.

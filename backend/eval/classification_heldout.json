@@ -1,0 +1,155 @@
+{
+ "_comment": "Held-out set: written to be representative; NOT used to tune the rules. See eval/README.md for the labelling rubric.",
+ "items": [
+  {
+   "text": "Wi-Fi in the third floor meeting room keeps dropping during calls",
+   "category": "Network",
+   "priority": "Medium"
+  },
+  {
+   "text": "I can't connect to the VPN from my hotel, it says gateway unreachable. Client meeting in an hour",
+   "category": "Network",
+   "priority": "High"
+  },
+  {
+   "text": "The internet is down for the entire office",
+   "category": "Network",
+   "priority": "Critical"
+  },
+  {
+   "text": "How do I connect my phone to the guest Wi-Fi?",
+   "category": "Network",
+   "priority": "Low"
+  },
+  {
+   "text": "My laptop battery drains in 20 minutes",
+   "category": "Hardware",
+   "priority": "Medium"
+  },
+  {
+   "text": "Keys on my keyboard are sticking",
+   "category": "Hardware",
+   "priority": "Medium"
+  },
+  {
+   "text": "Could I get a second monitor for my desk when possible?",
+   "category": "Hardware",
+   "priority": "Low"
+  },
+  {
+   "text": "The conference room projector will not turn on and the board presentation starts in 10 minutes",
+   "category": "Hardware",
+   "priority": "High"
+  },
+  {
+   "text": "Ransomware message on screen, files are being renamed",
+   "category": "Other",
+   "priority": "Critical"
+  },
+  {
+   "text": "Excel crashes whenever I open the quarterly workbook",
+   "category": "Software",
+   "priority": "Medium"
+  },
+  {
+   "text": "Please install Visual Studio Code on my laptop",
+   "category": "Software",
+   "priority": "Low"
+  },
+  {
+   "text": "Teams will not let me share my screen in meetings",
+   "category": "Software",
+   "priority": "Medium"
+  },
+  {
+   "text": "Zoom license expired and I cannot join the webinar",
+   "category": "Software",
+   "priority": "Medium"
+  },
+  {
+   "text": "Adobe Acrobat keeps freezing when I open large PDFs",
+   "category": "Software",
+   "priority": "Medium"
+  },
+  {
+   "text": "I forgot my password and the reset link is not arriving",
+   "category": "Account and Access",
+   "priority": "Medium"
+  },
+  {
+   "text": "I am locked out of my account and I have payroll to run today",
+   "category": "Account and Access",
+   "priority": "High"
+  },
+  {
+   "text": "New starter joining Monday needs access to the HR system",
+   "category": "Account and Access",
+   "priority": "Medium"
+  },
+  {
+   "text": "My authenticator app shows the wrong code",
+   "category": "Account and Access",
+   "priority": "Medium"
+  },
+  {
+   "text": "How can I request access to the marketing SharePoint site?",
+   "category": "Account and Access",
+   "priority": "Low"
+  },
+  {
+   "text": "I have not received any emails since last night",
+   "category": "Email",
+   "priority": "Medium"
+  },
+  {
+   "text": "Outlook says my mailbox is full",
+   "category": "Email",
+   "priority": "Medium"
+  },
+  {
+   "text": "Everyone in sales is getting spam emails with a strange attachment",
+   "category": "Email",
+   "priority": "Critical"
+  },
+  {
+   "text": "How do I set up an out of office message?",
+   "category": "Email",
+   "priority": "Low"
+  },
+  {
+   "text": "The calendar invite from the CEO is not showing in Outlook and the meeting is urgent",
+   "category": "Email",
+   "priority": "High"
+  },
+  {
+   "text": "Where can I find the visitor parking policy?",
+   "category": "Other",
+   "priority": "Low"
+  },
+  {
+   "text": "I need a desk move from floor 2 to floor 4",
+   "category": "Other",
+   "priority": "Low"
+  },
+  {
+   "text": "The coffee machine in the kitchen is broken",
+   "category": "Other",
+   "priority": "Low"
+  },
+  {
+   "text": "Production database server is down and customers cannot place orders",
+   "category": "Other",
+   "priority": "Critical"
+  },
+  {
+   "text": "My monitor flickers when I plug in my laptop charger",
+   "category": "Hardware",
+   "priority": "Medium"
+  },
+  {
+   "text": "I cannot access the shared mailbox for support",
+   "category": "Email",
+   "priority": "Medium"
+  }
+ ]
+}

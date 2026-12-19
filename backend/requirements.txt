@@ -1,4 +1,4 @@
-﻿fastapi
+fastapi
 uvicorn[standard]
 sqlalchemy
 pydantic-settings
@@ -9,3 +9,5 @@ bcrypt
 pypdf
 ibm-watsonx-ai
 ibm-watson
+numpy
+fastembed

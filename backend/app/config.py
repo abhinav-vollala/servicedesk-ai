@@ -27,6 +27,23 @@ class Settings(BaseSettings):
     # --- AI mode: "local" (no IBM needed) or "ibm" ---
     ai_mode: str = "local"
 
+    # --- Knowledge base / RAG (local mode) ---
+    # "auto": semantic model if installed and loadable, else lexical.
+    # "semantic" / "lexical": force one (semantic fails loudly if unavailable).
+    embedder: str = "auto"
+    semantic_model: str = "BAAI/bge-small-en-v1.5"
+    model_cache_dir: str = "data/models"
+    uploads_dir: str = "data/uploads"
+    max_upload_mb: int = 10
+    max_pdf_pages: int = 300
+    max_extracted_chars: int = 2_000_000
+    chunk_chars: int = 900
+    chunk_overlap_chars: int = 150
+    rag_top_k: int = 5
+    # Leave unset to use each embedder's calibrated default (see eval/README).
+    rag_min_score: float | None = None
+    rag_min_term_coverage: float | None = None
+
     # --- IBM watsonx.ai (leave blank to stay in local mode) ---
     watsonx_ai_url: str = ""
     watsonx_ai_apikey: str = ""

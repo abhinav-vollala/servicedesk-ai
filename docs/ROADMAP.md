@@ -24,12 +24,20 @@ Architecture is unchanged from Phase 1. Four additions, scoped to stay student-m
 - One workflow engine (a plain Python step list), one vector store, no queues.
 - Each phase ends with a working, tested slice. Anything that doesn't fit is cut, not rushed.
 
+## Phase 5 deviations from the Phase 1 plan
+- **Vector store**: SQLite + numpy (exact cosine, vectors stored as BLOBs next to the chunk text) replaced ChromaDB.
+  At this scale it is simpler, transactional with the metadata, and avoids a heavy dependency. It sits behind a
+  `VectorStore` interface, so Chroma or watsonx.data could be swapped in later.
+- **Local answers are extractive** (verbatim passages with citations), not generated. A generative model arrives with IBM in Phase 6.
+- **Evaluation**: the CLI and datasets are done. The admin "Evaluation" page and the `eval_runs` table are deferred
+  (results are written to Markdown/JSON files instead); answer relevance is covered by key-fact recall and faithfulness.
+
 ## Phase checklist
 - [x] 1 Architecture
 - [x] 2 Project setup
-- [ ] 3 Core backend (models, auth, RBAC, tickets)
-- [ ] 4 Frontend (layout, dashboards, chat shell, tickets)
-- [ ] 5 AI and RAG (+ evaluation module)
+- [x] 3 Core backend (models, auth, RBAC, tickets)
+- [x] 4 Frontend (layout, dashboards, tickets)
+- [x] 5 AI and RAG (+ evaluation module, KB management UI, AI chat UI) - awaiting review
 - [ ] 6 IBM integrations (+ local vs IBM comparison)
 - [ ] 7 Automation, Agent Assist, escalation (+ workflow history page)
 - [ ] 8 Testing and docs

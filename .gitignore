@@ -3,6 +3,8 @@
 *.env.local
 backend/data/*.db
 backend/data/chroma/
+backend/data/models/
+backend/eval/results/
 backend/data/uploads/
 
 # Python

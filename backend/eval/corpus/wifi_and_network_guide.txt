@@ -1,0 +1,11 @@
+# Wi-Fi networks
+The corporate network is called Acme-Secure and requires your Acme username and password. Visitors should use Acme-Guest, which needs a daily code from reception and has no access to internal systems. Personal devices must not connect to Acme-Secure.
+
+# Cannot connect to Wi-Fi
+Forget the network and connect again. If you recently changed your password, update the saved Wi-Fi password on your device. If Wi-Fi shows connected but web pages do not load, open a command prompt and run ipconfig /flushdns followed by ipconfig /renew.
+
+# Slow internet
+Run a speed test. The office target is at least 100 Mbps download. Move closer to an access point or use a wired connection. Report persistent slowness to the service desk together with the speed test result and your location.
+
+# Network outages
+Check the status page at status.acme-corp.example before you log a ticket. Planned maintenance happens on the first Sunday of each month between 02:00 and 04:00.

@@ -1,0 +1,11 @@
+# Printers
+If a printer shows as offline, check that it is powered on and connected to the network, then restart the Print Spooler service on your computer. Printers are named by floor, for example PRN-3F-01 is the printer on the third floor. When you log a toner request, facilities replaces the toner within 4 business hours.
+
+# Laptop will not charge
+Check that the charger light is on and try a different wall socket. Unplug the charger, hold the power button for 30 seconds, then plug the charger back in. If the battery still does not charge, log a hardware ticket. Replacement batteries are issued within 3 business days.
+
+# Docking stations and monitors
+If an external monitor is blank, reseat the USB-C cable on the docking station, then press the Windows key and P together and choose Extend. Update the docking station firmware from the Software Portal.
+
+# Hardware replacement
+Laptops are replaced every 4 years. Request a replacement through the Hardware Request form; your manager must approve it. Loan laptops are available from the service desk for up to 5 days.

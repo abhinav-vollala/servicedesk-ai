@@ -1,14 +1,22 @@
-import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+import os
 
-from app.database import Base, enable_sqlite_foreign_keys, get_db
-from app.enums import Role
-from app.main import app
-from app.models import User
-from app.security import hash_password
+# Tests must never download or load the neural model: force the fast, deterministic lexical embedder.
+os.environ.setdefault("EMBEDDER", "lexical")
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine  # noqa: E402
+from sqlalchemy.orm import sessionmaker  # noqa: E402
+from sqlalchemy.pool import StaticPool  # noqa: E402
+
+from app.ai.stack import build_local_stack  # noqa: E402
+from app.config import get_settings  # noqa: E402
+from app.database import Base, enable_sqlite_foreign_keys, get_db  # noqa: E402
+from app.deps import get_stack  # noqa: E402
+from app.enums import Role  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models import User  # noqa: E402
+from app.security import hash_password  # noqa: E402
 
 PASSWORD = "Passw0rd!"
 
@@ -37,8 +45,16 @@ def db():
 
 
 @pytest.fixture
-def client(db):
+def stack(tmp_path, monkeypatch):
+    """The local AI stack with the lexical embedder, writing uploads to a temp folder."""
+    monkeypatch.setattr(get_settings(), "uploads_dir", str(tmp_path / "uploads"))
+    return build_local_stack("lexical")
+
+
+@pytest.fixture
+def client(db, stack):
     app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_stack] = lambda: stack
     # No `with` block on purpose: that would run the startup hook against the real database.
     yield TestClient(app)
     app.dependency_overrides.clear()
