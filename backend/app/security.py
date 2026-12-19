@@ -37,7 +37,10 @@ def create_access_token(user_id: int) -> str:
 def decode_access_token(token: str) -> int | None:
     """Return the user id, or None if the token is invalid or expired."""
     try:
-        payload = jwt.decode(token, get_settings().secret_key, algorithms=[ALGORITHM])
+        # require_exp: a token we did not give an expiry must never become a permanent credential.
+        payload = jwt.decode(
+            token, get_settings().secret_key, algorithms=[ALGORITHM], options={"require_exp": True}
+        )
         return int(payload["sub"])
     except (JWTError, KeyError, ValueError):
         return None

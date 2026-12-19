@@ -1,8 +1,8 @@
 """Embedding providers.
 
 An embedder turns text into a unit-length vector, so cosine similarity is a plain dot product.
-Everything else in the app talks to the `EmbeddingProvider` interface only. Adding IBM watsonx
-embeddings in Phase 6 means adding one more subclass; nothing else changes.
+Everything else in the app talks to the `EmbeddingProvider` interface only, so another provider
+(for example a hosted one) would be one more subclass; nothing else would change.
 
 Two local implementations:
   * SemanticEmbedder - a small neural model (BGE-small via ONNX). Understands meaning, so

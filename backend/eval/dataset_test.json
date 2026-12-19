@@ -1,0 +1,297 @@
+{
+ "_comment": "HELD-OUT TEST SET. Written after the retrieval thresholds and gates were frozen on dataset.json (the development set). Nothing may be tuned against this file: if a threshold or rule is changed because of a result here, this set stops being a test set and the numbers must be labelled as tuned. Same format as dataset.json. Near-miss unanswerable questions (t-none-1, -2, -4, -5, -7) sit on topics the corpus covers but do not contain the answer. Limitation: the same author wrote both sets and knew the corpus, so 'held-out' means 'not used for tuning', not 'independent'.",
+ "answerable": [
+  {
+   "id": "t-vpn-1",
+   "question": "Which VPN error appears when my authenticator code has expired?",
+   "expected_doc": "vpn_troubleshooting_guide.pdf",
+   "expected_page": 3,
+   "expected_facts": [
+    [
+     "812"
+    ]
+   ]
+  },
+  {
+   "id": "t-vpn-2",
+   "question": "Is there anything I must set up before I am allowed to connect to the VPN?",
+   "expected_doc": "vpn_troubleshooting_guide.pdf",
+   "expected_page": 1,
+   "expected_facts": [
+    [
+     "multi-factor"
+    ]
+   ]
+  },
+  {
+   "id": "t-vpn-3",
+   "question": "Can I connect to the company VPN from my Android phone?",
+   "expected_doc": "vpn_troubleshooting_guide.pdf",
+   "expected_page": 1,
+   "expected_facts": [
+    [
+     "not supported"
+    ]
+   ]
+  },
+  {
+   "id": "t-vpn-4",
+   "question": "The VPN says my username or password was rejected. What now?",
+   "expected_doc": "vpn_troubleshooting_guide.pdf",
+   "expected_page": 3,
+   "expected_facts": [
+    [
+     "reset your password"
+    ]
+   ]
+  },
+  {
+   "id": "t-pwd-1",
+   "question": "Am I allowed to go back to a password I used before?",
+   "expected_doc": "password_and_account_policy.txt",
+   "expected_page": null,
+   "expected_facts": [
+    [
+     "last 10"
+    ]
+   ]
+  },
+  {
+   "id": "t-pwd-2",
+   "question": "The self-service portal will not let me reset my password. Who can I call?",
+   "expected_doc": "password_and_account_policy.txt",
+   "expected_page": null,
+   "expected_facts": [
+    [
+     "4357"
+    ]
+   ]
+  },
+  {
+   "id": "t-pwd-3",
+   "question": "Can my login verification codes be sent to me by text message?",
+   "expected_doc": "password_and_account_policy.txt",
+   "expected_page": null,
+   "expected_facts": [
+    [
+     "not supported"
+    ]
+   ]
+  },
+  {
+   "id": "t-pwd-4",
+   "question": "How long does it usually take for my manager to approve an access request?",
+   "expected_doc": "password_and_account_policy.txt",
+   "expected_page": null,
+   "expected_facts": [
+    [
+     "1 business day"
+    ]
+   ]
+  },
+  {
+   "id": "t-mail-1",
+   "question": "My mailbox is full and new mail is bouncing. How do I free up space?",
+   "expected_doc": "outlook_and_email_guide.pdf",
+   "expected_page": 1,
+   "expected_facts": [
+    [
+     "deleted items",
+     "online archive"
+    ]
+   ]
+  },
+  {
+   "id": "t-mail-2",
+   "question": "How do I turn on an automatic out of office reply?",
+   "expected_doc": "outlook_and_email_guide.pdf",
+   "expected_page": 3,
+   "expected_facts": [
+    [
+     "automatic replies"
+    ]
+   ]
+  },
+  {
+   "id": "t-mail-3",
+   "question": "After my access to a shared mailbox is approved, how soon will it show in Outlook?",
+   "expected_doc": "outlook_and_email_guide.pdf",
+   "expected_page": 3,
+   "expected_facts": [
+    [
+     "60 minutes"
+    ]
+   ]
+  },
+  {
+   "id": "t-mail-4",
+   "question": "Outlook has been saying Trying to connect for an hour.",
+   "expected_doc": "outlook_and_email_guide.pdf",
+   "expected_page": 2,
+   "expected_facts": [
+    [
+     "work offline"
+    ]
+   ]
+  },
+  {
+   "id": "t-hw-1",
+   "question": "How quickly does facilities swap an empty toner cartridge once I report it?",
+   "expected_doc": "hardware_troubleshooting.txt",
+   "expected_page": null,
+   "expected_facts": [
+    [
+     "4 business hours"
+    ]
+   ]
+  },
+  {
+   "id": "t-hw-2",
+   "question": "How often does the company replace employee laptops?",
+   "expected_doc": "hardware_troubleshooting.txt",
+   "expected_page": null,
+   "expected_facts": [
+    [
+     "4 years"
+    ]
+   ]
+  },
+  {
+   "id": "t-hw-3",
+   "question": "Can I borrow a laptop while mine is being repaired, and for how long?",
+   "expected_doc": "hardware_troubleshooting.txt",
+   "expected_page": null,
+   "expected_facts": [
+    [
+     "5 days"
+    ]
+   ]
+  },
+  {
+   "id": "t-sw-1",
+   "question": "I need a program that is not in the Software Portal. How long will the security check take?",
+   "expected_doc": "software_and_licensing_policy.pdf",
+   "expected_page": 1,
+   "expected_facts": [
+    [
+     "5 business days"
+    ]
+   ]
+  },
+  {
+   "id": "t-sw-2",
+   "question": "When do Windows updates install, and can I put them off?",
+   "expected_doc": "software_and_licensing_policy.pdf",
+   "expected_page": 2,
+   "expected_facts": [
+    [
+     "second tuesday"
+    ],
+    [
+     "7 days"
+    ]
+   ]
+  },
+  {
+   "id": "t-sw-3",
+   "question": "Will I lose my Microsoft 365 license if I do not use it for a long time?",
+   "expected_doc": "software_and_licensing_policy.pdf",
+   "expected_page": 2,
+   "expected_facts": [
+    [
+     "90 days"
+    ]
+   ]
+  },
+  {
+   "id": "t-net-1",
+   "question": "May I put my own phone on the corporate Wi-Fi?",
+   "expected_doc": "wifi_and_network_guide.txt",
+   "expected_page": null,
+   "expected_facts": [
+    [
+     "must not"
+    ]
+   ]
+  },
+  {
+   "id": "t-net-2",
+   "question": "What download speed should I expect in the office?",
+   "expected_doc": "wifi_and_network_guide.txt",
+   "expected_page": null,
+   "expected_facts": [
+    [
+     "100 mbps"
+    ]
+   ]
+  },
+  {
+   "id": "t-net-3",
+   "question": "Where can I look to see whether the network is having a known outage?",
+   "expected_doc": "wifi_and_network_guide.txt",
+   "expected_page": null,
+   "expected_facts": [
+    [
+     "status page",
+     "status.acme-corp.example"
+    ]
+   ]
+  }
+ ],
+ "unanswerable": [
+  {
+   "id": "t-none-1",
+   "question": "How do I reset my Slack password?"
+  },
+  {
+   "id": "t-none-2",
+   "question": "What is the IP address of the VPN gateway?"
+  },
+  {
+   "id": "t-none-3",
+   "question": "What is on the cafeteria menu today?"
+  },
+  {
+   "id": "t-none-4",
+   "question": "How much does a replacement laptop battery cost?"
+  },
+  {
+   "id": "t-none-5",
+   "question": "How do I turn on two-factor authentication for my personal Gmail account?"
+  },
+  {
+   "id": "t-none-6",
+   "question": "What is the dress code for the office?"
+  },
+  {
+   "id": "t-none-7",
+   "question": "How do I get my mailbox quota raised above 50 GB?"
+  },
+  {
+   "id": "t-none-8",
+   "question": "Which programming languages does the engineering team use?"
+  }
+ ],
+ "access_control": [
+  {
+   "id": "t-acl-1",
+   "question": "Who handles Level 3 escalations?",
+   "staff_doc": "staff_escalation_runbook.txt",
+   "expected_facts": [
+    [
+     "vendor support"
+    ]
+   ]
+  },
+  {
+   "id": "t-acl-2",
+   "question": "At what number of affected users must the incident manager be told about an outage?",
+   "staff_doc": "staff_escalation_runbook.txt",
+   "expected_facts": [
+    [
+     "50 users"
+    ]
+   ]
+  }
+ ]
+}

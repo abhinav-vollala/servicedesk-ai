@@ -61,8 +61,8 @@ def make_environment(stack: AiStack):
     return db, users
 
 
-def evaluate_rag(stack: AiStack) -> dict:
-    data = load("dataset.json")
+def evaluate_rag(stack: AiStack, dataset: str = "dataset.json") -> dict:
+    data = load(dataset)
     db, users = make_environment(stack)
     employee, agent = users["employee"], users["agent"]
     chunk_text = {c.id: c for c in db.scalars(select(KbChunk)).all()}
@@ -226,21 +226,8 @@ def pct(x: float) -> str:
     return f"{x * 100:.0f}%"
 
 
-def render_markdown(report: dict) -> str:
-    runs = report["rag"]
-    lines = [
-        "# Evaluation results",
-        "",
-        f"_Generated {report['generated']} by `python -m eval.run`. Re-run it to reproduce._",
-        "",
-        "Corpus: "
-        f"{runs[0]['counts']['documents']} documents (3 PDF, 4 TXT; one is staff-only), "
-        f"{runs[0]['counts']['answerable']} answerable questions, {runs[0]['counts']['unanswerable']} unanswerable "
-        "questions (3 are near-misses on covered topics), 2 access-control questions. "
-        "See `backend/eval/README.md` for method and limitations.",
-        "",
-        "## Retrieval and answers",
-        "",
+def rag_table(lines: list, runs: list) -> None:
+    lines += [
         "| Metric | " + " | ".join(f"{r['embedder_kind']} (`{r['embedder']}`)" if 'error' not in r else f"{r['embedder_kind']} (not run)" for r in runs) + " |",
         "|---|" + "---|" * len(runs),
     ]
@@ -268,6 +255,8 @@ def render_markdown(report: dict) -> str:
     row("Top score, answerable (min / median)", lambda r: f"{r['scores']['answerable_top_score_min']} / {r['scores']['answerable_top_score_median']}")
     row("Top score, unanswerable (median / max)", lambda r: f"{r['scores']['unanswerable_top_score_median']} / {r['scores']['unanswerable_top_score_max']}")
 
+
+def rag_failures(lines: list, runs: list) -> None:
     for r in runs:
         if "error" in r:
             lines += ["", f"**{r['embedder_kind']} embedder not run:** {r['error']}"]
@@ -284,6 +273,40 @@ def render_markdown(report: dict) -> str:
         for x in r["answerable_rows"]:
             if x["type"] != "answer":
                 lines.append(f"- `{x['id']}` was refused although answerable (reason: {x.get('reason')})")
+
+
+def render_markdown(report: dict) -> str:
+    runs = report["rag"]
+    test_runs = report.get("rag_test") or []
+    first = next(r for r in runs if "error" not in r)
+    lines = [
+        "# Evaluation results",
+        "",
+        f"_Generated {report['generated']} by `python -m eval.run`. Re-run it to reproduce._",
+        "",
+        f"Corpus: {first['counts']['documents']} documents (3 PDF, 4 TXT; one is staff-only). "
+        f"Two question sets are reported separately: a **development set** "
+        f"({first['counts']['answerable']} answerable, {first['counts']['unanswerable']} unanswerable, 2 access-control) "
+        "that the retrieval thresholds were calibrated on, and a **held-out test set** "
+        + (
+            f"({next(r for r in test_runs if 'error' not in r)['counts']['answerable']} answerable, "
+            f"{next(r for r in test_runs if 'error' not in r)['counts']['unanswerable']} unanswerable, 2 access-control) "
+            if test_runs else "(not run) "
+        )
+        + "written afterwards and never used for tuning. **The test-set numbers are the honest estimate; the "
+        "development-set numbers are optimistic.** See `backend/eval/README.md` for method and limitations.",
+        "",
+        "## Held-out test set (not used for tuning)",
+        "",
+    ]
+    if test_runs:
+        rag_table(lines, test_runs)
+        rag_failures(lines, test_runs)
+    else:
+        lines.append("Not run.")
+    lines += ["", "## Development set (thresholds were calibrated here)", ""]
+    rag_table(lines, runs)
+    rag_failures(lines, runs)
 
     lines += ["", "## What each gate contributes (ablation)", "",
               "The real pipeline run with one gate switched off. Higher is better in both columns.", ""]
@@ -328,7 +351,7 @@ def main() -> None:
     parser.add_argument("--markdown", help="write a Markdown report to this path")
     args = parser.parse_args()
 
-    runs = []
+    runs, test_runs = [], []
     for choice in (["lexical", "semantic"] if args.embedder == "both" else [args.embedder]):
         try:
             stack = build_local_stack(choice)
@@ -337,11 +360,14 @@ def main() -> None:
             if args.min_term_coverage is not None:
                 stack.min_term_coverage = args.min_term_coverage
             runs.append(evaluate_rag(stack))
+            test_runs.append(evaluate_rag(stack, "dataset_test.json"))
         except AiUnavailable as exc:
             runs.append({"embedder_kind": choice, "embedder": choice, "error": str(exc)})
+            test_runs.append({"embedder_kind": choice, "embedder": choice, "error": str(exc)})
     report = {
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "rag": runs,
+        "rag_test": test_runs,
         "classification": None if args.skip_classification else evaluate_classification(),
     }
     markdown = render_markdown(report)

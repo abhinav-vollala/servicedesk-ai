@@ -31,24 +31,45 @@ through `answer_question`, the function behind `POST /api/chat/ask`. Nothing is 
 
 * `corpus/` - 7 documents written for this project (3 PDFs built by `build_corpus.py`, 4 TXT files; one
   TXT is staff-only). They describe a fictional company, "Acme". They are **synthetic**, not real IT documentation.
-* `dataset.json` - 24 answerable questions (each with expected document, page and key facts), 7 unanswerable
+* `dataset.json` - the **development set**. 24 answerable questions (each with expected document, page and key facts), 7 unanswerable
   questions (3 are near-misses: same topic as a document, but the answer is not in it, e.g. "configure the VPN on a
   Linux server"), and 2 access-control questions.
+* `dataset_test.json` - the **held-out test set** (Phase 8): 21 answerable, 8 unanswerable (5 near-misses) and 2
+  access-control questions, all new and about facts the development questions never ask. It was written after the
+  retrieval thresholds were frozen and **nothing has been tuned against it**. If you change a threshold or rule because of
+  a result there, it stops being a test set. Limitation: the same person wrote both sets and knew the corpus, so
+  "held-out" means "not used for tuning", not "independent".
 * `classification_dev.json` (24 items) and `classification_heldout.json` (30 items). The rules in
   `app/ai/classifier.py` were written and debugged against the dev set only. The held-out set was written
   afterwards and **not used to tune anything**; its score is the honest estimate. The held-out mistakes are
   listed in the results and were deliberately left unfixed.
 
-## How the thresholds were chosen (and the bias in that)
+## How the thresholds were chosen, and what the test set showed
 
-Two gates decide whether passages may answer: a similarity threshold per embedder and a question-term
-coverage threshold (explained in `app/ai/rag.py`). The threshold sweep and an ablation in the results show what
-each does. The defaults were chosen by looking at those results.
+Two gates decide whether passages may answer: a similarity threshold per embedder and a question-term coverage
+threshold (explained in `app/ai/rag.py`). They were chosen by looking at the **development** set, so the development
+numbers are optimistic by construction. Phase 8 added the held-out set to measure how much:
 
-**This is calibration on the same questions that are then reported**, with no separate test split, so the
-retrieval numbers are optimistic. The design also changed after a first pass (answers were first built from
-single sentences, which picked the wrong sentence too often, so they are now whole section-sized passages).
-Treat the numbers as "the pipeline works on this corpus", not as a forecast for arbitrary documents.
+| Answered / correct refusals | Development | Held-out test |
+|---|---|---|
+| lexical | 92% / 6 of 7 | 81% / 4 of 8 |
+| semantic (BGE-small) | 100% / 6 of 7 | 71% / 4 of 8 |
+
+* **Retrieval holds up** (the right document is in the top 3 for every question in both sets), and citations are always
+  valid (the cited text exists verbatim in the stored chunk). Nothing staff-only leaked in either set.
+* **The answer gates do not generalise as well as the development numbers suggested.** On new wording the system refuses
+  some answerable questions (fails safe) and, more seriously, **answers 4 of 8 unanswerable questions**, all of them
+  near-misses on a topic the documents cover (for example "What is the IP address of the VPN gateway?" is answered from
+  the VPN guide, which names the gateway host but gives no IP). Topic-level similarity cannot tell "same topic" from
+  "contains the answer". Both embedders fail the same four.
+* The semantic embedder did **worse** than the lexical one on the test set for answering. All 6 of its false refusals
+  came from the term-coverage gate (the question's key words are not in the passage), i.e. questions phrased with
+  different words than the document ("go back to a password I used before" vs "reuse any of your last 10 passwords").
+  The lexical embedder's 4 came from both gates.
+* These test numbers are not fixed up. A real improvement would need a different mechanism (for example checking that the
+  question's key terms appear in the passage, or a trained answerability model), evaluated on a *fresh* set.
+
+Small sample warning: 21 + 8 questions, so one question is about 3-5 percentage points.
 
 ## Known limitations
 

@@ -1,16 +1,29 @@
-# React + Vite
+# ServiceDesk AI: frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + Vite + Tailwind CSS 4 + React Router 7. The whole app is described in the [root README](../README.md);
+this file only covers working in this folder.
 
-Currently, two official plugins are available:
+```powershell
+npm install
+npm run dev        # http://localhost:5173, proxies /api to http://127.0.0.1:8000 (start the backend first)
+npm test           # Vitest + React Testing Library (jsdom)
+npm run lint       # oxlint
+npm run build      # production build into dist/
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## How it is organised
 
-## React Compiler
+| Path | What |
+|---|---|
+| `src/api/client.js` | The only place that calls `fetch`. Adds the Bearer token, turns FastAPI errors into readable messages, signs the user out on an expired session. |
+| `src/auth/` | `AuthProvider` (session, login, register), `RequireAuth` and `RequireRole` guards. |
+| `src/pages/` | One file per screen. Role differences are decided by the backend; the UI only hides what a role cannot use. |
+| `src/components/` | Shared pieces (badges, SLA badge, notification bell, workflow run steps, states). |
+| `src/lib/constants.js` | Navigation per role and the label tables. |
+| `src/test/` | Test harness: `mockApi` (a fake backend that records every call) and `renderApp` (the real app, signed in as a chosen role). |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Testing approach
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Tests render the **real application** and fake only the network, so routing, the auth guards, data fetching and the pages are
+exercised together. Each test file also checks what must *not* happen (for example that an employee's page makes no
+workflow requests). Hiding a button is a convenience, not security: the access rules are enforced and tested on the server.

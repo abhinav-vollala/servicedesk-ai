@@ -1,7 +1,8 @@
 """Chooses which providers are active and reports it honestly.
 
-Phase 5 has local providers only. Phase 6 adds IBM watsonx providers behind this same factory.
-`AI_MODE=ibm` is refused until those exist; it never silently falls back and pretends to be IBM.
+Only local providers exist. The project follows a local-only roadmap: no IBM service is called or tested.
+`AI_MODE=ibm` is refused with a 503; it never silently falls back and pretends to be IBM. A watsonx provider
+could be added behind this same factory later.
 """
 import logging
 from dataclasses import dataclass
@@ -84,7 +85,7 @@ def get_ai_stack() -> AiStack:
         return build_local_stack()
     if mode == "ibm":
         raise AiUnavailable(
-            "AI_MODE=ibm is selected, but the IBM watsonx providers are not implemented yet "
-            "(planned for Phase 6). Set AI_MODE=local."
+            "AI_MODE=ibm is selected, but the IBM watsonx providers are not implemented (this project runs "
+            "locally only). Set AI_MODE=local."
         )
     raise AiUnavailable(f"Unknown AI_MODE '{mode}'. Use local or ibm.")

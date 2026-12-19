@@ -100,7 +100,7 @@ class ExtractiveGenerator(AnswerGenerator):
 
 
 # ---------------------------------------------------------------------------------------------
-# Prompt for generative models (used by the IBM watsonx generator in Phase 6)
+# Prompt for a generative model. Not used today: the local generator is extractive and never calls a model.
 # ---------------------------------------------------------------------------------------------
 SYSTEM_PROMPT = f"""You are an IT service desk assistant. Answer the employee's question using ONLY the \
 sources provided inside <source> tags.

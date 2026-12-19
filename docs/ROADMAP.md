@@ -44,7 +44,7 @@ implemented or tested against them. The earlier "local vs IBM comparison" is the
 - **Phase 7 - Cognitive Process Automation** (implemented, awaiting review, see `docs/WORKFLOW_AUTOMATION.md`): local workflow engine (definitions, executions, steps, statuses, retries,
   errors, audit history), automatic classification/prioritisation/routing/notifications/SLA escalation with
   configurable rules, human approvals, restart-safe escalation and duplicate-execution protection, workflow history.
-- **Phase 8 - Quality, documentation and portfolio**: Vitest + React Testing Library, backend security/integration tests,
+- **Phase 8 - Quality, documentation and portfolio** (implemented, awaiting review): Vitest + React Testing Library, backend security/integration tests,
   evaluation with separate development and test sets, README, architecture and ER diagrams, screenshots, resume text.
 
 ## Phase checklist
@@ -55,4 +55,4 @@ implemented or tested against them. The earlier "local vs IBM comparison" is the
 - [x] 5 AI and RAG (+ evaluation module, KB management UI, AI chat UI)
 - [x] 6 Agent Assist and intelligent support (local only) - implemented and tested, awaiting review
 - [x] 7 Cognitive process automation (local workflow engine, routing, SLA escalation, workflow history) - implemented and tested, awaiting review
-- [ ] 8 Quality, documentation and portfolio
+- [x] 8 Quality, documentation and portfolio - implemented and tested, awaiting review (see `docs/PORTFOLIO.md`)

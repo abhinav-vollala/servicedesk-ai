@@ -7,7 +7,5 @@ python-multipart
 python-jose[cryptography]
 bcrypt
 pypdf
-ibm-watsonx-ai
-ibm-watson
 numpy
 fastembed
