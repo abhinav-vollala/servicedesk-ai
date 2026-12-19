@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+/* IBM Carbon-inspired design tokens (used as Tailwind theme colors) */
+@theme {
+  --color-carbon-blue: #0f62fe;
+  --color-carbon-blue-hover: #0353e9;
+  --color-carbon-gray-10: #f4f4f4;
+  --color-carbon-gray-100: #161616;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--color-carbon-gray-10);
+  color: var(--color-carbon-gray-100);
+  font-family: var(--font-sans);
+}

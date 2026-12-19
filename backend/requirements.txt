@@ -1,0 +1,11 @@
+﻿fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic-settings
+email-validator
+python-multipart
+python-jose[cryptography]
+bcrypt
+pypdf
+ibm-watsonx-ai
+ibm-watson

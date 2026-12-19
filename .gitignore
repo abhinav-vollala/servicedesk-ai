@@ -1,0 +1,21 @@
+# Secrets and local data
+.env
+*.env.local
+backend/data/*.db
+backend/data/chroma/
+backend/data/uploads/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
