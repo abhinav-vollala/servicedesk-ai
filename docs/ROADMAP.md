@@ -28,16 +28,31 @@ Architecture is unchanged from Phase 1. Four additions, scoped to stay student-m
 - **Vector store**: SQLite + numpy (exact cosine, vectors stored as BLOBs next to the chunk text) replaced ChromaDB.
   At this scale it is simpler, transactional with the metadata, and avoids a heavy dependency. It sits behind a
   `VectorStore` interface, so Chroma or watsonx.data could be swapped in later.
-- **Local answers are extractive** (verbatim passages with citations), not generated. A generative model arrives with IBM in Phase 6.
+- **Local answers are extractive** (verbatim passages with citations), not generated. A generative model is not part of the local-only plan.
 - **Evaluation**: the CLI and datasets are done. The admin "Evaluation" page and the `eval_runs` table are deferred
   (results are written to Markdown/JSON files instead); answer relevance is covered by key-fact recall and faithfulness.
+
+## Revised plan: local-only completion
+From Phase 6 the project follows a local-only roadmap. **No IBM Cloud account or paid API is used and no IBM product
+integration is claimed.** The provider interfaces from Phase 5 still leave room for IBM services later; nothing is
+implemented or tested against them. The earlier "local vs IBM comparison" is therefore not part of this plan.
+
+- **Phase 6 - Agent Assist and Intelligent Support** (done, see `docs/AGENT_ASSIST.md`): ticket summaries, triage
+  suggestions with confidence and explanations, knowledge-base help with citations, suggested replies with human
+  review/edit/regenerate/copy/approve/reject (never auto-sent), privacy-safe similar resolved tickets, multi-turn chat
+  and conversation-to-ticket.
+- **Phase 7 - Cognitive Process Automation**: local workflow engine (definitions, executions, steps, statuses, retries,
+  errors, audit history), automatic classification/prioritisation/routing/notifications/SLA escalation with
+  configurable rules, human approvals, restart-safe escalation and duplicate-execution protection, workflow history.
+- **Phase 8 - Quality, documentation and portfolio**: Vitest + React Testing Library, backend security/integration tests,
+  evaluation with separate development and test sets, README, architecture and ER diagrams, screenshots, resume text.
 
 ## Phase checklist
 - [x] 1 Architecture
 - [x] 2 Project setup
 - [x] 3 Core backend (models, auth, RBAC, tickets)
 - [x] 4 Frontend (layout, dashboards, tickets)
-- [x] 5 AI and RAG (+ evaluation module, KB management UI, AI chat UI) - awaiting review
-- [ ] 6 IBM integrations (+ local vs IBM comparison)
-- [ ] 7 Automation, Agent Assist, escalation (+ workflow history page)
-- [ ] 8 Testing and docs
+- [x] 5 AI and RAG (+ evaluation module, KB management UI, AI chat UI)
+- [x] 6 Agent Assist and intelligent support (local only) - implemented and tested, awaiting review
+- [ ] 7 Cognitive process automation (local workflow engine, routing, SLA escalation, workflow history)
+- [ ] 8 Quality, documentation and portfolio

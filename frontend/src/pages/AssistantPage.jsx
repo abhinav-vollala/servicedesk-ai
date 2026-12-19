@@ -108,9 +108,12 @@ function AssistantMessage({ message, canReport, onReport }) {
         </div>
       )}
 
+      {message.contextUsed && (
+        <p className="mt-2 text-xs text-neutral-600">Understood as a follow-up to your earlier question.</p>
+      )}
       {message.type === 'no_answer' && canReport && (
         <button type="button" className="btn btn-outline btn-sm mt-3" onClick={onReport}>
-          Report this as an issue
+          Create a ticket from this conversation
         </button>
       )}
     </div>
@@ -146,7 +149,7 @@ export default function AssistantPage() {
       setConversationId(r.conversation_id)
       setMessages((m) => [
         ...m,
-        { id: r.message_id, sender: 'assistant', content: r.answer, type: r.type, points: r.points, citations: r.citations },
+        { id: r.message_id, sender: 'assistant', content: r.answer, type: r.type, points: r.points, citations: r.citations, contextUsed: r.context_used },
       ])
     } catch (err) {
       setError(err.message)
@@ -158,16 +161,28 @@ export default function AssistantPage() {
     }
   }
 
-  function reportIssue() {
-    const lastQuestion = [...messages].reverse().find((m) => m.sender === 'user')?.content ?? ''
-    navigate('/tickets/new', {
-      state: { prefill: { title: lastQuestion.slice(0, 120), description: lastQuestion } },
-    })
+  // Step 1 asks for confirmation (a ticket is a real request to the support team); step 2 creates it.
+  const [confirmTicket, setConfirmTicket] = useState(false)
+  const [creating, setCreating] = useState(false)
+
+  async function createTicket() {
+    setCreating(true)
+    setError('')
+    try {
+      const ticket = await api.post(`/chat/conversations/${conversationId}/ticket`, {})
+      navigate(`/tickets/${ticket.id}`)
+    } catch (err) {
+      setError(err.message)
+      setConfirmTicket(false)
+    } finally {
+      setCreating(false)
+    }
   }
 
   function newChat() {
     setMessages([])
     setConversationId(null)
+    setConfirmTicket(false)
     setError('')
   }
 
@@ -205,7 +220,7 @@ export default function AssistantPage() {
                 <p className="max-w-xl whitespace-pre-line bg-carbon-blue px-4 py-2 text-sm text-white">{m.content}</p>
               </div>
             ) : (
-              <AssistantMessage key={m.id} message={m} canReport={canReport} onReport={reportIssue} />
+              <AssistantMessage key={m.id} message={m} canReport={canReport} onReport={() => setConfirmTicket(true)} />
             ),
           )}
 
@@ -216,6 +231,26 @@ export default function AssistantPage() {
           )}
           <div ref={bottom} />
         </div>
+
+        {canReport && conversationId && messages.length > 0 && !confirmTicket && (
+          <p className="mt-4 text-sm">
+            Still stuck?{' '}
+            <button type="button" className="text-carbon-blue underline" onClick={() => setConfirmTicket(true)}>
+              Create a ticket from this conversation
+            </button>
+          </p>
+        )}
+        {confirmTicket && (
+          <div className="mt-4 border-l-4 border-carbon-blue bg-blue-50 p-3 text-sm" role="alertdialog" aria-label="Confirm ticket">
+            <p>This sends the conversation so far to the support team as a new ticket. You can add more detail afterwards.</p>
+            <div className="mt-2 flex gap-2">
+              <button type="button" className="btn btn-primary btn-sm" onClick={createTicket} disabled={creating}>
+                {creating && <Spinner className="h-4 w-4" />}Create ticket
+              </button>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setConfirmTicket(false)} disabled={creating}>Cancel</button>
+            </div>
+          </div>
+        )}
 
         {error && (
           <div className="mt-4">

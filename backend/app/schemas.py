@@ -72,6 +72,7 @@ class TicketUpdate(BaseModel):
     priority: Priority | None = None
     category: Category | None = None
     assignee_id: int | None = None  # send null to unassign
+    resolution_note: str | None = Field(default=None, max_length=2000)  # only for resolved/closed tickets
 
 
 class EscalateRequest(BaseModel):
@@ -113,6 +114,7 @@ class TicketOut(BaseModel):
 
 class TicketDetail(TicketOut):
     comments: list[CommentOut]
+    resolution_note: str | None = None  # blanked for employees by the router
 
 
 class TicketStats(BaseModel):
@@ -243,6 +245,7 @@ class ChatResponse(BaseModel):
     category: Category
     category_confidence: float
     follow_up: str | None
+    context_used: bool = False  # True when the previous question was used to understand this one
     ai: AiInfo
 
 
@@ -259,4 +262,93 @@ class ChatMessageOut(BaseModel):
 class ConversationOut(BaseModel):
     id: int
     status: str
+    ticket_id: int | None = None
     messages: list[ChatMessageOut]
+
+
+# ---------- Agent Assist (Phase 6) ----------
+class TriageOut(BaseModel):
+    category: Category
+    category_confidence: float
+    category_confident: bool
+    category_explanation: str
+    priority: Priority
+    priority_confidence: float
+    priority_confident: bool
+    priority_explanation: str
+
+
+class KbSuggestionOut(BaseModel):
+    found: bool
+    message: str
+    steps: list[PointOut]
+    articles: list[CitationOut]
+
+
+class SimilarTicketOut(BaseModel):
+    """Deliberately has NO requester, assignee, email, phone or comment fields."""
+
+    ticket_number: str | None
+    title: str
+    category: str
+    resolution: str
+    score: float
+    resolved_at: datetime | None
+
+
+class SuggestionOut(BaseModel):
+    id: int
+    kind: str
+    status: str
+    draft_text: str
+    edited_text: str | None
+    rejection_reason: str | None
+    citations: list[CitationOut]
+    grounded: bool
+    note: str
+    confidence: float | None
+    regenerated_from: int | None
+    published_comment_id: int | None
+    created_at: datetime
+    reviewed_at: datetime | None
+    reviewed_by: UserBrief | None
+
+
+class AssistBundle(BaseModel):
+    ticket_id: int
+    summary: str
+    triage: TriageOut
+    kb: KbSuggestionOut
+    similar: list[SimilarTicketOut]
+    suggestions: list[SuggestionOut]
+    ai: AiInfo
+
+
+class ReplyRequest(BaseModel):
+    hint: str | None = Field(default=None, max_length=300)  # extra detail used only to refine the KB search
+    tone: Literal["standard", "concise"] = "standard"
+
+
+class ApproveRequest(BaseModel):
+    text: str | None = Field(default=None, max_length=5000)  # the final (possibly edited) wording
+
+    @field_validator("text")
+    @classmethod
+    def not_blank(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("The reply cannot be empty")
+        return value
+
+
+class RejectRequest(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class ApplyTriageRequest(BaseModel):
+    apply_category: bool = False
+    apply_priority: bool = False
+
+
+class TicketFromChatRequest(BaseModel):
+    title: str | None = Field(default=None, min_length=3, max_length=200)
+    category: Category | None = None

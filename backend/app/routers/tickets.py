@@ -55,8 +55,9 @@ def _get_visible_ticket(db: Session, user: User, ticket_id: int) -> Ticket:
 
 def _detail(ticket: Ticket, user: User) -> TicketDetail:
     detail = TicketDetail.model_validate(ticket)
-    if user.role == Role.employee:  # internal agent notes are hidden from employees
+    if user.role == Role.employee:  # internal agent notes (and the staff resolution note) are hidden from employees
         detail.comments = [c for c in detail.comments if not c.is_internal]
+        detail.resolution_note = None
     return detail
 
 
@@ -221,6 +222,14 @@ def update_ticket(
         ticket.priority = changes["priority"].value
     if changes.get("category") is not None and changes["category"] != ticket.category:
         ticket.category = changes["category"].value
+    if "resolution_note" in changes:
+        note = (changes["resolution_note"] or "").strip() or None
+        if note and ticket.status not in (Status.resolved.value, Status.closed.value):
+            db.rollback()  # discard the other changes of this request too: it is all-or-nothing
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "A resolution note can only be set on a resolved or closed ticket")
+        if note != ticket.resolution_note:
+            log_event(db, ticket.id, "resolution_note_set", detail=f"by user {user.id}", outcome="Resolution note updated")
+            ticket.resolution_note = note
 
     db.commit()
     db.refresh(ticket)

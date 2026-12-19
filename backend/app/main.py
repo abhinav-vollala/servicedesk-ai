@@ -9,7 +9,7 @@ from app import models  # noqa: F401  (importing registers the tables on Base)
 from app.config import get_settings
 from app.database import Base, engine
 from app.migrations import add_missing_columns
-from app.routers import auth, chat, kb, tickets, users
+from app.routers import assist, auth, chat, kb, tickets, users
 
 logging.basicConfig(
     level=logging.INFO,
@@ -36,7 +36,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     description="AI-powered IT service desk automation (RAG, ticketing, agent assist).",
-    version="0.5.0",
+    version="0.6.0",
     lifespan=lifespan,
 )
 
@@ -54,6 +54,7 @@ app.include_router(users.router)
 app.include_router(tickets.router)
 app.include_router(kb.router)
 app.include_router(chat.router)
+app.include_router(assist.router)
 
 
 @app.exception_handler(Exception)

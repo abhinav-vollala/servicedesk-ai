@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import AgentAssist from '../components/AgentAssist'
 import { PriorityBadge, StatusBadge, Tag } from '../components/Badges'
 import { Alert, ErrorState, Loading, Spinner } from '../components/States'
 import { useFetch } from '../hooks/useFetch'
@@ -23,6 +24,8 @@ function StaffActions({ ticket, user, onChanged }) {
   const [error, setError] = useState('')
   const [escalating, setEscalating] = useState(false)
   const [reason, setReason] = useState('')
+  const [closing, setClosing] = useState(null) // a resolved/closed status waiting for an optional note
+  const [note, setNote] = useState('')
   const agents = useFetch(() => (user.role === 'admin' ? api.get('/users/agents') : Promise.resolve([])), [user.role])
 
   async function run(action, message) {
@@ -50,7 +53,15 @@ function StaffActions({ ticket, user, onChanged }) {
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <label className="label" htmlFor="a-status">Status</label>
-          <select id="a-status" className="field" value={ticket.status} disabled={busy} onChange={(e) => patch({ status: e.target.value }, 'Status updated.')}>
+          <select id="a-status" className="field" value={ticket.status} disabled={busy} onChange={(e) => {
+            if (['resolved', 'closed'].includes(e.target.value)) {
+              setClosing(e.target.value)
+              setNote(ticket.resolution_note ?? '')
+            } else {
+              setClosing(null)
+              patch({ status: e.target.value }, 'Status updated.')
+            }
+          }}>
             {STATUSES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
           </select>
         </div>
@@ -99,6 +110,36 @@ function StaffActions({ ticket, user, onChanged }) {
           )
         )}
       </div>
+
+      {closing && (
+        <form
+          className="mt-4 space-y-2 border-t border-neutral-200 pt-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            run(async () => {
+              await api.patch(`/tickets/${ticket.id}`, { status: closing, resolution_note: note.trim() || null })
+              setClosing(null)
+            }, closing === 'resolved' ? 'Ticket resolved.' : 'Ticket closed.')
+          }}
+        >
+          <label className="label" htmlFor="resolution-note">
+            How was it fixed? (optional, shown to staff and used for similar-ticket suggestions; not shown to the employee)
+          </label>
+          <textarea id="resolution-note" className="field" rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
+          <div className="flex gap-2">
+            <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
+              {busy && <Spinner className="h-4 w-4" />}Mark as {closing === 'resolved' ? 'resolved' : 'closed'}
+            </button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setClosing(null)}>Cancel</button>
+          </div>
+        </form>
+      )}
+      {closed && !closing && (
+        <p className="mt-4 border-t border-neutral-200 pt-3 text-sm">
+          <span className="text-xs text-neutral-600">Resolution note: </span>
+          {ticket.resolution_note || <span className="text-neutral-500">none recorded</span>}
+        </p>
+      )}
 
       {escalating && (
         <form
@@ -238,6 +279,7 @@ export default function TicketDetailPage() {
           )}
 
           {staff && <StaffActions ticket={ticket} user={user} onChanged={changed} />}
+          {staff && <AgentAssist ticket={ticket} onChanged={changed} />}
           <Comments ticket={ticket} user={user} onChanged={changed} />
         </div>
 

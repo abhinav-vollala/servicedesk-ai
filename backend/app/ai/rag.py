@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.ai.classifier import Classification, classify
 from app.ai.generation import NO_ANSWER_TEXT, AnswerPoint, Citation, verify_answer
 from app.ai.stack import AiStack
-from app.ai.textutil import content_tokens
+from app.ai.textutil import content_tokens, tokenize
 from app.ai.vectorstore import Passage
 from app.config import get_settings
 from app.enums import Category, Role
@@ -49,6 +49,7 @@ class RagResult:
     # Why a question was not answered: no_passages | below_score | low_coverage | unverified.
     reason: str | None = None
     issues: list[str] = field(default_factory=list)
+    query: str = ""  # the text actually searched (the question plus any earlier context)
 
 
 def audiences_for(role: str) -> tuple[str, ...]:
@@ -76,6 +77,24 @@ def term_coverage(question: str, passage_texts: list[str]) -> float:
     return len(wanted & available) / len(wanted)
 
 
+FOLLOW_UP_STARTS = (
+    "and ", "what about", "how about", "also ", "what if", "then ", "but ", "same for", "does that", "is that",
+    "why ", "ok and", "okay and",
+)
+PRONOUNS = {"it", "that", "this", "they", "them", "those", "these", "there"}
+
+
+def is_follow_up(question: str) -> bool:
+    """Does this message depend on the previous one? ("and on a Mac?", "what about Outlook?", "does that work on it?")
+
+    A deliberately simple rule: it starts with a continuation phrase, or it is very short and leans on a
+    pronoun. A message that stands on its own is searched on its own, so topics do not bleed together."""
+    text = question.strip().lower()
+    if text.startswith(FOLLOW_UP_STARTS):
+        return True
+    return len(content_tokens(text)) <= 3 and bool(set(tokenize(text)) & PRONOUNS)
+
+
 def needs_clarification(question: str, classification: Classification) -> bool:
     """A message with almost no content and no recognisable topic ("it's broken", "help")."""
     return len(content_tokens(question)) <= 2 and classification.category == Category.other
@@ -88,16 +107,27 @@ def _refuse(reason: str, classification: Classification, passages: list[Passage]
     )
 
 
-def answer_question(db: Session, stack: AiStack, user: User, question: str, context_question: str | None = None) -> RagResult:
-    """`context_question` is the user's previous message when they are answering a clarifying question."""
+def answer_question(
+    db: Session, stack: AiStack, user: User, question: str, context_question: str | None = None,
+    audiences: tuple[str, ...] | None = None,
+) -> RagResult:
+    """`context_question` is earlier conversation context (a clarification answer or a follow-up).
+    `audiences` overrides which documents may be used. Agent Assist passes ("all",) when drafting a
+    reply the requester will read, so staff-only material can never be copied into it."""
     full_query = f"{context_question} {question}" if context_question else question
+    result = _answer(db, stack, user, full_query, audiences or audiences_for(user.role))
+    result.query = full_query
+    return result
+
+
+def _answer(db: Session, stack: AiStack, user: User, full_query: str, audiences: tuple[str, ...]) -> RagResult:
     classification = classify(full_query)
 
     if needs_clarification(full_query, classification):
         follow_up = CLARIFYING_QUESTIONS[classification.category]
         return RagResult(type="clarification", text=follow_up, classification=classification, follow_up=follow_up)
 
-    passages = retrieve(db, stack, full_query, audiences_for(user.role))
+    passages = retrieve(db, stack, full_query, audiences)
     top = passages[0].score if passages else None
     if not passages:
         return _refuse("no_passages", classification, passages, top)

@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
@@ -93,6 +93,7 @@ class Ticket(Base):
     escalated: Mapped[bool] = mapped_column(Boolean, default=False)
     ai_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     suggested_resolution: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    resolution_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # staff-written fix summary
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     resolved_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
@@ -138,8 +139,31 @@ class AiSuggestion(Base):
     reviewed_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True)
     reviewed_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    # Phase 6
+    kind: Mapped[str] = mapped_column(String(20), default="reply", server_default="reply")
+    edited_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # what was actually published, if changed
+    rejection_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    regenerated_from: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    published_comment_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    confidence: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    created_by: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    generator: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
 
     ticket: Mapped[Ticket] = relationship(back_populates="suggestions")
+    reviewer: Mapped[Optional[User]] = relationship(foreign_keys=[reviewed_by])
+
+
+class TicketEmbedding(Base):
+    """Cached search vector for a resolved ticket (title + description), for 'similar tickets'.
+    Rebuilt automatically when the active embedding model changes."""
+
+    __tablename__ = "ticket_embeddings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id", ondelete="CASCADE"), unique=True, index=True)
+    embedding_model: Mapped[str] = mapped_column(String(160))
+    embedding: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
 class KbDocument(Base):

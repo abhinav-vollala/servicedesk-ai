@@ -45,3 +45,4 @@ class SuggestionStatus(StrEnum):
     approved = "approved"
     edited = "edited"
     rejected = "rejected"
+    superseded = "superseded"  # replaced by a regenerated draft before anyone reviewed it
